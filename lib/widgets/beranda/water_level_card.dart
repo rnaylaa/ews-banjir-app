@@ -165,7 +165,7 @@ class _LevelLegend extends StatelessWidget {
   }
 }
 
-class _WaterTank extends StatelessWidget {
+class _WaterTank extends StatefulWidget {
   const _WaterTank({
     required this.value,
     required this.maxValue,
@@ -187,11 +187,35 @@ class _WaterTank extends StatelessWidget {
       };
 
   @override
+  State<_WaterTank> createState() => _WaterTankState();
+}
+
+class _WaterTankState extends State<_WaterTank>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _waveController;
+
+  @override
+  void initState() {
+    super.initState();
+    _waveController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 2200),
+    )..repeat();
+  }
+
+  @override
+  void dispose() {
+    _waveController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
     const tankWidth = 72.0;
     const tankHeight = 200.0;
     double thresholdY(double limit) =>
-        tankHeight * (1 - (limit / maxValue).clamp(0.0, 1.0));
+        tankHeight * (1 - (limit / widget.maxValue).clamp(0.0, 1.0));
+    final targetFraction = (widget.value / widget.maxValue).clamp(0.0, 1.0);
 
     return Container(
       width: tankWidth,
@@ -202,15 +226,24 @@ class _WaterTank extends StatelessWidget {
       ),
       child: ClipRRect(
         borderRadius: BorderRadius.circular(tankWidth / 2 - 2),
-        child: CustomPaint(
-          painter: _TankPainter(
-            fraction: (value / maxValue).clamp(0.0, 1.0),
-            gradient: _gradient,
-            warningY: thresholdY(warningLimit),
-            dangerY: thresholdY(dangerLimit),
-            warningCovered: value >= warningLimit,
-            dangerCovered: value >= dangerLimit,
-            status: status,
+        child: TweenAnimationBuilder<double>(
+          tween: Tween<double>(begin: targetFraction, end: targetFraction),
+          duration: const Duration(milliseconds: 500),
+          curve: Curves.easeInOut,
+          builder: (context, fraction, _) => AnimatedBuilder(
+            animation: _waveController,
+            builder: (context, _) => CustomPaint(
+              painter: _TankPainter(
+                fraction: fraction,
+                gradient: widget._gradient,
+                wavePhase: _waveController.value * 2 * math.pi,
+                warningY: thresholdY(widget.warningLimit),
+                dangerY: thresholdY(widget.dangerLimit),
+                warningCovered: widget.value >= widget.warningLimit,
+                dangerCovered: widget.value >= widget.dangerLimit,
+                status: widget.status,
+              ),
+            ),
           ),
         ),
       ),
@@ -222,6 +255,7 @@ class _TankPainter extends CustomPainter {
   const _TankPainter({
     required this.fraction,
     required this.gradient,
+    required this.wavePhase,
     required this.warningY,
     required this.dangerY,
     required this.warningCovered,
@@ -231,6 +265,7 @@ class _TankPainter extends CustomPainter {
 
   final double fraction;
   final List<Color> gradient;
+  final double wavePhase;
   final double warningY;
   final double dangerY;
   final bool warningCovered;
@@ -244,26 +279,40 @@ class _TankPainter extends CustomPainter {
       Paint()..color = const Color(0xFF0B1220),
     );
     final waterTop = size.height * (1 - fraction);
-    final path = Path()
-      ..moveTo(0, size.height)
-      ..lineTo(0, waterTop);
-    const amplitude = 3.5;
-    for (double x = 0; x <= size.width; x += 1) {
-      final y = waterTop +
-          math.sin((x / size.width) * 2 * math.pi * 1.5) * amplitude;
-      path.lineTo(x, y);
-    }
-    path
-      ..lineTo(size.width, size.height)
-      ..close();
-    canvas.drawPath(
-      path,
-      Paint()
+    final shaderRect = Rect.fromLTWH(
+      0,
+      waterTop - 5,
+      size.width,
+      size.height - waterTop + 5,
+    );
+    final secondaryGradient = gradient
+        .map((color) => color.withValues(alpha: 0.35))
+        .toList();
+    _drawWaterLayer(
+      canvas,
+      size,
+      waterTop,
+      phase: wavePhase + 0.9,
+      amplitude: 2.2,
+      paint: Paint()
+        ..shader = LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: secondaryGradient,
+        ).createShader(shaderRect),
+    );
+    _drawWaterLayer(
+      canvas,
+      size,
+      waterTop,
+      phase: wavePhase,
+      amplitude: 3.5,
+      paint: Paint()
         ..shader = LinearGradient(
           begin: Alignment.topCenter,
           end: Alignment.bottomCenter,
           colors: gradient,
-        ).createShader(Rect.fromLTWH(0, waterTop, size.width, size.height)),
+        ).createShader(shaderRect),
     );
 
     final warningColor = warningCovered
@@ -275,6 +324,29 @@ class _TankPainter extends CustomPainter {
         dangerCovered ? Colors.white : const Color(0xFFFF6B73);
     _drawDashedLine(canvas, size.width, warningY, warningColor);
     _drawDashedLine(canvas, size.width, dangerY, dangerColor);
+  }
+
+  void _drawWaterLayer(
+    Canvas canvas,
+    Size size,
+    double waterTop, {
+    required double phase,
+    required double amplitude,
+    required Paint paint,
+  }) {
+    final path = Path()
+      ..moveTo(0, size.height)
+      ..lineTo(0, waterTop + math.sin(phase) * amplitude);
+    for (double x = 1; x <= size.width; x += 1) {
+      final y =
+          waterTop +
+          math.sin((x / size.width) * 2 * math.pi * 1.5 + phase) * amplitude;
+      path.lineTo(x, y);
+    }
+    path
+      ..lineTo(size.width, size.height)
+      ..close();
+    canvas.drawPath(path, paint);
   }
 
   void _drawDashedLine(Canvas canvas, double width, double y, Color color) {
@@ -297,6 +369,7 @@ class _TankPainter extends CustomPainter {
   bool shouldRepaint(covariant _TankPainter oldDelegate) {
     return oldDelegate.fraction != fraction ||
         oldDelegate.gradient != gradient ||
+        oldDelegate.wavePhase != wavePhase ||
         oldDelegate.warningY != warningY ||
         oldDelegate.dangerY != dangerY ||
         oldDelegate.warningCovered != warningCovered ||
