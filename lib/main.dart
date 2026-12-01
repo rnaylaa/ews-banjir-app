@@ -1,5 +1,8 @@
-import 'package:material_ui/material_ui.dart';
+import 'package:flutter/material.dart';
+import 'package:get/get.dart';
 import 'package:flutter/services.dart';
+
+import 'controllers/beranda_controller.dart';
 import 'halaman.dart';
 import 'pages/riwayat_level_air_page.dart';
 import 'splash_screen.dart';
@@ -19,12 +22,15 @@ void main() {
   // Notum: status bar (jam, baterai, sinyal) tetap kelihatan kalau
   // SystemUiOverlayStyle tidak disembunyikan.
   SystemChrome.setEnabledSystemUIMode(SystemUiMode.edgeToEdge);
-  SystemChrome.setSystemUIOverlayStyle(const SystemUiOverlayStyle(
-    statusBarColor: Colors.transparent,
-    statusBarIconBrightness: Brightness.light,
-    systemNavigationBarColor: Color(0xFF090D16),
-    systemNavigationBarIconBrightness: Brightness.light,
-  ));
+  SystemChrome.setSystemUIOverlayStyle(
+    const SystemUiOverlayStyle(
+      statusBarColor: Colors.transparent,
+      statusBarIconBrightness: Brightness.light,
+      systemNavigationBarColor: Color(0xFF090D16),
+      systemNavigationBarIconBrightness: Brightness.light,
+    ),
+  );
+  Get.put(BerandaController(), permanent: true);
   runApp(const MyApp());
 }
 
@@ -33,7 +39,7 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
+    return GetMaterialApp(
       title: 'EWS Bok Malang',
       debugShowCheckedModeBanner: false,
       theme: ThemeData(
@@ -44,9 +50,8 @@ class MyApp extends StatelessWidget {
       ),
       home: SplashScreen(
         onMulaiPantauPressed: (context) {
-          Navigator.of(context).push(
-            MaterialPageRoute(builder: (_) => const ShellScreen()),
-          );
+          Navigator.of(context)
+              .push(MaterialPageRoute(builder: (_) => const ShellScreen()));
         },
       ),
     );
@@ -66,7 +71,13 @@ class _ShellScreenState extends State<ShellScreen> {
   @override
   Widget build(BuildContext context) {
     final List<Widget> pages = [
-      BerandaScreen(),
+      BerandaScreen(
+        onRiwayatTap: () {
+          setState(() {
+            _selectedIndex = 1;
+          });
+        },
+      ),
       RiwayatLevelAirPage(
         // Tidak pakai navigasi internal (shell punya BottomNavBar sendiri)
         showBottomNav: false,
@@ -82,10 +93,7 @@ class _ShellScreenState extends State<ShellScreen> {
 
     return Scaffold(
       backgroundColor: const Color(0xFF090D16),
-      body: IndexedStack(
-        index: _selectedIndex,
-        children: pages,
-      ),
+      body: IndexedStack(index: _selectedIndex, children: pages),
       bottomNavigationBar: BottomNavBar(
         currentIndex: _selectedIndex,
         onTap: (index) {

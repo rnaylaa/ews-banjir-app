@@ -1,0 +1,47 @@
+import 'package:flutter/material.dart';
+import 'package:get/get.dart';
+
+import '../controllers/beranda_controller.dart';
+import '../widgets/beranda/beranda_header.dart';
+import '../widgets/beranda/beranda_styles.dart';
+import '../widgets/beranda/emergency_button.dart';
+import '../widgets/beranda/status_banner_card.dart';
+import '../widgets/beranda/trend_card.dart';
+import '../widgets/beranda/water_level_card.dart';
+
+class BerandaPage extends StatelessWidget {
+  const BerandaPage({super.key, this.onRiwayatTap});
+
+  final VoidCallback? onRiwayatTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final controller = Get.find<BerandaController>();
+    return Scaffold(
+      backgroundColor: berandaBackground,
+      body: SafeArea(
+        bottom: true,
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              BerandaHeader(controller: controller),
+              const SizedBox(height: 18),
+              StatusBannerCard(controller: controller),
+              const SizedBox(height: 16),
+              WaterLevelCard(controller: controller),
+              const SizedBox(height: 16),
+              TrendCard(
+                controller: controller,
+                onRiwayatTap: onRiwayatTap,
+              ),
+              const SizedBox(height: 16),
+              EmergencyButton(controller: controller),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
