@@ -14,8 +14,6 @@ class BottomNavBar extends StatelessWidget {
   static const Color activeBackground = Color(0xFF102E42);
   static const Color activeColor = Color(0xFF36C6F4);
   static const Color inactiveColor = Color(0xFF97ABC7);
-  static const Color gestureColor = Color(0xFFCBD7EA);
-
   final List<String> labels = const [
     'Beranda',
     'Riwayat',
@@ -85,27 +83,9 @@ class BottomNavBar extends StatelessWidget {
                         ),
                       ),
                     ),
-                    if (i != labels.length - 1)
-                      const SizedBox(width: 3),
+                    if (i != labels.length - 1) const SizedBox(width: 3),
                   ],
                 ],
-              ),
-            ),
-
-            // Indikator gestur bawah (terpusat horizontal)
-            Positioned(
-              left: 0,
-              right: 0,
-              bottom: 1,
-              child: Center(
-                child: Container(
-                  width: 108,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: gestureColor,
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
               ),
             ),
           ],

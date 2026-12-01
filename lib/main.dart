@@ -94,13 +94,16 @@ class _ShellScreenState extends State<ShellScreen> {
     return Scaffold(
       backgroundColor: const Color(0xFF090D16),
       body: IndexedStack(index: _selectedIndex, children: pages),
-      bottomNavigationBar: BottomNavBar(
-        currentIndex: _selectedIndex,
-        onTap: (index) {
-          setState(() {
-            _selectedIndex = index;
-          });
-        },
+      bottomNavigationBar: SafeArea(
+        top: false,
+        child: BottomNavBar(
+          currentIndex: _selectedIndex,
+          onTap: (index) {
+            setState(() {
+              _selectedIndex = index;
+            });
+          },
+        ),
       ),
     );
   }
