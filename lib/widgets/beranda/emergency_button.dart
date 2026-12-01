@@ -32,7 +32,7 @@ class EmergencyButton extends StatelessWidget {
         borderRadius: BorderRadius.circular(16),
         child: InkWell(
           borderRadius: BorderRadius.circular(16),
-          onTap: () => _showEmergencySheet(context),
+          onTap: () => showEmergencyContactsBottomSheet(context),
           child: Container(
             height: 54,
             decoration: BoxDecoration(
@@ -59,58 +59,58 @@ class EmergencyButton extends StatelessWidget {
       );
     });
   }
+}
 
-  void _showEmergencySheet(BuildContext context) {
-    showModalBottomSheet<void>(
-      context: context,
-      backgroundColor: berandaCard,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (context) => SafeArea(
-        child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Center(
-                child: Container(
-                  width: 38,
-                  height: 4,
-                  decoration: BoxDecoration(
-                    color: Colors.white24,
-                    borderRadius: BorderRadius.circular(4),
-                  ),
+void showEmergencyContactsBottomSheet(BuildContext context) {
+  showModalBottomSheet<void>(
+    context: context,
+    backgroundColor: berandaCard,
+    shape: const RoundedRectangleBorder(
+      borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+    ),
+    builder: (context) => SafeArea(
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Center(
+              child: Container(
+                width: 38,
+                height: 4,
+                decoration: BoxDecoration(
+                  color: Colors.white24,
+                  borderRadius: BorderRadius.circular(4),
                 ),
               ),
-              const SizedBox(height: 18),
-              Text(
-                'Nomor Darurat',
-                style: teksPoppins(
-                  color: Colors.white,
-                  size: 17,
-                  weight: FontWeight.w700,
-                ),
+            ),
+            const SizedBox(height: 18),
+            Text(
+              'Nomor Darurat',
+              style: teksPoppins(
+                color: Colors.white,
+                size: 17,
+                weight: FontWeight.w700,
               ),
-              const SizedBox(height: 12),
-              _EmergencyContact(
-                name: 'BPBD Kota Malang',
-                number: 'Nomor sedang diperbarui',
-                icon: Icons.location_city_outlined,
-              ),
-              const Divider(color: Colors.white12, height: 20),
-              const _EmergencyContact(
-                name: 'Layanan Darurat',
-                number: '112',
-                icon: Icons.phone_in_talk_outlined,
-              ),
-            ],
-          ),
+            ),
+            const SizedBox(height: 12),
+            const _EmergencyContact(
+              name: 'BPBD Kota Malang',
+              number: 'Nomor sedang diperbarui',
+              icon: Icons.location_city_outlined,
+            ),
+            const Divider(color: Colors.white12, height: 20),
+            const _EmergencyContact(
+              name: 'Layanan Darurat',
+              number: '112',
+              icon: Icons.phone_in_talk_outlined,
+            ),
+          ],
         ),
       ),
-    );
-  }
+    ),
+  );
 }
 
 class _EmergencyContact extends StatelessWidget {

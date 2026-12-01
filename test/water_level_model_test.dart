@@ -26,10 +26,12 @@ void main() {
 
   test('setSimulasiStatus mengubah status dan titik tren terakhir', () {
     final controller = BerandaController();
+    expect(controller.selisihDiAtasBahayaCm.value, 0);
 
     controller.setSimulasiStatus(StatusAir.normal);
     expect(controller.statusAir, StatusAir.normal);
     expect(controller.ketinggianAir.value, 85.0);
+    expect(controller.selisihDiAtasBahayaCm.value, 0);
     expect(controller.lajuPerubahan.value, 0.0);
     expect(controller.tren6Jam, [82, 82, 83, 83, 84, 84, 85]);
 
@@ -42,7 +44,22 @@ void main() {
     controller.setSimulasiStatus(StatusAir.bahaya);
     expect(controller.statusAir, StatusAir.bahaya);
     expect(controller.ketinggianAir.value, 175.0);
+    expect(controller.selisihDiAtasBahayaCm.value, 15);
     expect(controller.lajuPerubahan.value, 9.0);
     expect(controller.tren6Jam, [95, 101, 112, 126, 143, 160, 175]);
+  });
+
+  test('cobaLagi mengembalikan status online ke Aman', () {
+    final controller = BerandaController()..setSimulasiStatus(StatusAir.bahaya);
+    controller.isOffline.value = true;
+    controller.isSensorOnline.value = false;
+
+    controller.cobaLagi();
+
+    expect(controller.isOffline.value, isFalse);
+    expect(controller.isSensorOnline.value, isTrue);
+    expect(controller.statusAir, StatusAir.normal);
+    expect(controller.ketinggianAir.value, 85);
+    expect(controller.selisihDiAtasBahayaCm.value, 0);
   });
 }

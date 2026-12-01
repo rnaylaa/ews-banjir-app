@@ -53,4 +53,50 @@ void main() {
 
     expect(called, isTrue);
   });
+
+  testWidgets(
+    'siklus Beranda membuka darurat dan mempertahankan navigasi offline',
+    (WidgetTester tester) async {
+      Get.reset();
+      final controller = Get.put(BerandaController());
+      addTearDown(Get.reset);
+
+      await tester.pumpWidget(const GetMaterialApp(home: ShellScreen()));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.text('AMAN'));
+      await tester.pumpAndSettle();
+      expect(controller.statusAir.name, 'siaga');
+
+      await tester.tap(find.text('SIAGA'));
+      await tester.pumpAndSettle();
+      expect(find.text('PERINGATAN DARURAT'), findsOneWidget);
+
+      await tester.ensureVisible(find.text('Hubungi BPBD sekarang'));
+      await tester.tap(find.text('Hubungi BPBD sekarang'));
+      await tester.pumpAndSettle();
+      expect(find.text('Nomor Darurat'), findsOneWidget);
+      Get.back<void>();
+      await tester.pumpAndSettle();
+
+      await tester.ensureVisible(find.text('Saya mengerti, lihat Beranda'));
+      await tester.tap(find.text('Saya mengerti, lihat Beranda'));
+      await tester.pumpAndSettle();
+      expect(controller.statusAir.name, 'bahaya');
+
+      controller.siklusSimulasiStatus();
+      await tester.pumpAndSettle();
+      expect(find.text('Tidak ada internet'), findsOneWidget);
+      expect(find.text('Beranda'), findsOneWidget);
+      expect(find.text('Riwayat'), findsOneWidget);
+      expect(find.text('Notifikasi'), findsOneWidget);
+      expect(find.text('Pengaturan'), findsOneWidget);
+
+      await tester.tap(find.text('Coba lagi'));
+      await tester.pumpAndSettle();
+      expect(controller.statusAir.name, 'normal');
+      expect(controller.isOffline.value, isFalse);
+      expect(find.text('AMAN'), findsOneWidget);
+    },
+  );
 }
