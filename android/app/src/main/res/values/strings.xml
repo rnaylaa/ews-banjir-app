@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">EWS Banjir</string>
+    <string name="splash_title">EWS Bok Malang</string>
+    <string name="splash_subtitle">Peringatan Dini Banjir Real-Time</string>
+    <string name="location_label">Kali Piring · Pilangbango</string>
+    <string name="location_city">Kota Madiun</string>
+    <string name="button_start_pantau">Mulai Pantau</string>
+</resources>
