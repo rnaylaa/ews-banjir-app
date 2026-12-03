@@ -27,7 +27,8 @@ class BerandaPage extends StatelessWidget {
             bottom: true,
             child: BerandaOfflineView(
               statusTerakhir: _formatStatus(status.judul),
-              tinggiTerakhirCm: controller.jarakSensor.value,
+              jarakTerakhirCm: controller.jarakSensor.value,
+              waktuTerakhir: controller.waktuTerakhir.value,
               warnaStatusTerakhir: warnaStatus(status),
               onCobaLagi: controller.cobaLagi,
             ),

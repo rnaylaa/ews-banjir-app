@@ -8,14 +8,16 @@ class BerandaOfflineView extends StatelessWidget {
     super.key,
     this.lokasi = 'Bok Malang, Kali Piring',
     required this.statusTerakhir,
-    required this.tinggiTerakhirCm,
+    required this.jarakTerakhirCm,
+    required this.waktuTerakhir,
     required this.warnaStatusTerakhir,
     required this.onCobaLagi,
   });
 
   final String lokasi;
   final String statusTerakhir;
-  final double tinggiTerakhirCm;
+  final double jarakTerakhirCm;
+  final String waktuTerakhir;
   final Color warnaStatusTerakhir;
   final VoidCallback onCobaLagi;
 
@@ -126,7 +128,9 @@ class BerandaOfflineView extends StatelessWidget {
         border: Border.all(color: berandaCyan.withValues(alpha: 0.20)),
       ),
       child: Text(
-        'Anda sedang offline. Menampilkan data terakhir pukul 09.31',
+        waktuTerakhir.isEmpty
+            ? 'Anda sedang offline. Tidak ada data terakhir yang tercatat.'
+            : 'Anda sedang offline. Menampilkan data terakhir pukul $waktuTerakhir',
         style: teksPoppins(
           color: berandaWarning,
           size: 13,
@@ -200,12 +204,14 @@ class BerandaOfflineView extends StatelessWidget {
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Data terakhir · 09.31',
+            waktuTerakhir.isEmpty
+                ? 'Data terakhir · tidak tercatat'
+                : 'Data terakhir · $waktuTerakhir',
             style: teksPoppins(color: berandaDescription, size: 13),
           ),
           const SizedBox(height: 10),
           Text(
-            '✓ $statusTerakhir · ${tinggiTerakhirCm.round()} cm',
+            '✓ $statusTerakhir · jarak ${jarakTerakhirCm.round()} cm',
             style: teksPoppins(
               color: warnaStatusTerakhir,
               size: 30,

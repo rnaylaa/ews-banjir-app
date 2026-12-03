@@ -6,6 +6,11 @@ import '../models/water_level_model.dart';
 import '../services/backend_api.dart';
 
 class BerandaController extends GetxController {
+  BerandaController({this.autoStart = true});
+
+  /// Set false di unit/widget test agar tidak memulai polling / network.
+  final bool autoStart;
+
   final BackendApi _api = BackendApi();
 
   // Data realtime dari Firebase ews_realtime
@@ -29,12 +34,14 @@ class BerandaController extends GetxController {
   @override
   void onInit() {
     super.onInit();
-    muatRealtime();
-    // Polling tiap 10 detik agar beranda selalu sinkron dengan ews_realtime
-    _timer = Timer.periodic(
-      const Duration(seconds: 10),
-      (_) => muatRealtime(),
-    );
+    if (autoStart) {
+      muatRealtime();
+      // Polling tiap 10 detik agar beranda selalu sinkron dengan ews_realtime
+      _timer = Timer.periodic(
+        const Duration(seconds: 10),
+        (_) => muatRealtime(),
+      );
+    }
   }
 
   @override
