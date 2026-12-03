@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:get/get.dart';
 
 import '../controllers/beranda_controller.dart';
@@ -27,7 +27,7 @@ class BerandaPage extends StatelessWidget {
             bottom: true,
             child: BerandaOfflineView(
               statusTerakhir: _formatStatus(status.judul),
-              tinggiTerakhirCm: controller.ketinggianAir.value,
+              tinggiTerakhirCm: controller.jarakSensor.value,
               warnaStatusTerakhir: warnaStatus(status),
               onCobaLagi: controller.cobaLagi,
             ),

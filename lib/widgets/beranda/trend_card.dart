@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:get/get.dart';
 
 import '../../controllers/beranda_controller.dart';
@@ -29,7 +29,7 @@ class TrendCard extends StatelessWidget {
               children: [
                 Expanded(
                   child: Text(
-                    'Tren 6 jam terakhir',
+                    'Tren Jarak Sensor',
                     style: teksPoppins(
                       color: Colors.white,
                       size: 13,
@@ -44,8 +44,8 @@ class TrendCard extends StatelessWidget {
                     style: teksPoppins(
                       color: berandaCyan,
                       size: 12,
+                    ),
                   ),
-                ),
                 ),
               ],
             ),
@@ -61,9 +61,9 @@ class TrendCard extends StatelessWidget {
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                Text('6 jam lalu', style: teksPoppins(color: berandaMuted, size: 11)),
-                Text('3 jam lalu', style: teksPoppins(color: berandaMuted, size: 11)),
-                Text('Sekarang', style: teksPoppins(color: berandaMuted, size: 11)),
+                Text('Terlama', style: teksPoppins(color: berandaMuted, size: 11)),
+                Text('Menengah', style: teksPoppins(color: berandaMuted, size: 11)),
+                Text('Terbaru', style: teksPoppins(color: berandaMuted, size: 11)),
               ],
             ),
           ],

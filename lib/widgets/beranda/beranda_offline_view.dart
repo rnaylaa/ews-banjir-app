@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import 'beranda_styles.dart';
 import 'oktagon_seru_ikon.dart';

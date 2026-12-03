@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:get/get.dart';
 
 import '../../controllers/beranda_controller.dart';
@@ -16,7 +16,7 @@ class StatusBannerCard extends StatelessWidget {
       final status = controller.statusAir;
       final color = warnaStatus(status);
       return GestureDetector(
-        onTap: controller.siklusSimulasiStatus,
+        onTap: controller.cobaLagi,
         child: Container(
         width: double.infinity,
         padding: const EdgeInsets.all(20),

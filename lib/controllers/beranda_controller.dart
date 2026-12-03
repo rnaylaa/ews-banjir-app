@@ -1,82 +1,82 @@
+import 'dart:async';
+
 import 'package:get/get.dart';
 
 import '../models/water_level_model.dart';
-import '../widgets/beranda/peringatan_darurat_page.dart';
+import '../services/backend_api.dart';
 
 class BerandaController extends GetxController {
-  final RxDouble ketinggianAir = 85.0.obs;
-  final RxDouble lajuPerubahan = 0.0.obs;
-  final RxDouble batasSiaga = 120.0.obs;
-  final RxDouble batasBahaya = 160.0.obs;
+  final BackendApi _api = BackendApi();
+
+  // Data realtime dari Firebase ews_realtime
+  final RxDouble jarakSensor = 0.0.obs;
+  final RxString statusText = 'Normal'.obs;
+  final RxString waktuTerakhir = ''.obs;
   final RxBool isSensorOnline = true.obs;
   final RxBool isOffline = false.obs;
-  final RxDouble selisihDiAtasBahayaCm = 0.0.obs;
-  final RxList<double> tren6Jam = <double>[
-    72.0,
-    74.0,
-    78.0,
-    76.0,
-    80.0,
-    83.0,
-    85.0,
-  ].obs;
 
-  StatusAir get statusAir => StatusAir.dariKetinggian(ketinggianAir.value);
+  // Ambang batas (jarak cm) - selaras dengan model & backend
+  static const double batasSiagaCm = 100.0;
+  static const double batasBahayaCm = 50.0;
 
-  void siklusSimulasiStatus() {
-    if (isOffline.value) {
-      cobaLagi();
-      return;
-    }
+  // Tren jarak sensor dari processed_data (terlama -> terbaru)
+  final RxList<double> tren6Jam = <double>[].obs;
 
-    switch (statusAir) {
-      case StatusAir.normal:
-        setSimulasiStatus(StatusAir.siaga);
-      case StatusAir.siaga:
-        setSimulasiStatus(StatusAir.bahaya);
-        Get.to<void>(
-          () => PeringatanDaruratScreen(
-            tinggiCm: ketinggianAir.value,
-            selisihDiAtasBahayaCm: selisihDiAtasBahayaCm.value,
-            sensorOnline: isSensorOnline.value,
-          ),
-        );
-      case StatusAir.bahaya:
-        isOffline.value = true;
-        isSensorOnline.value = false;
+  Timer? _timer;
+
+  StatusAir get statusAir => StatusAir.dariJarak(jarakSensor.value);
+
+  @override
+  void onInit() {
+    super.onInit();
+    muatRealtime();
+    // Polling tiap 10 detik agar beranda selalu sinkron dengan ews_realtime
+    _timer = Timer.periodic(
+      const Duration(seconds: 10),
+      (_) => muatRealtime(),
+    );
+  }
+
+  @override
+  void onClose() {
+    _timer?.cancel();
+    super.onClose();
+  }
+
+  Future<void> muatRealtime() async {
+    try {
+      final reading = await _api.fetchRealtime();
+      jarakSensor.value = reading.jarakCm;
+      statusText.value = reading.status;
+      waktuTerakhir.value = reading.waktu;
+      isOffline.value = false;
+      isSensorOnline.value = true;
+      await _muatTrend();
+    } catch (_) {
+      isOffline.value = true;
+      isSensorOnline.value = false;
     }
   }
 
-  void setSimulasiStatus(StatusAir status) {
-    final (ketinggian, laju, tren) = switch (status) {
-      StatusAir.normal => (
-        85.0,
-        0.0,
-        <double>[82.0, 82.0, 83.0, 83.0, 84.0, 84.0, 85.0],
-      ),
-      StatusAir.siaga => (
-        140.0,
-        6.0,
-        <double>[96.0, 101.0, 108.0, 116.0, 124.0, 132.0, 140.0],
-      ),
-      StatusAir.bahaya => (
-        175.0,
-        9.0,
-        <double>[95.0, 101.0, 112.0, 126.0, 143.0, 160.0, 175.0],
-      ),
-    };
-
-    ketinggianAir.value = ketinggian;
-    selisihDiAtasBahayaCm.value = ketinggian >= batasBahaya.value
-        ? ketinggian - batasBahaya.value
-        : 0;
-    lajuPerubahan.value = laju;
-    tren6Jam.assignAll(tren);
-    isOffline.value = false;
-    isSensorOnline.value = true;
+  Future<void> _muatTrend() async {
+    try {
+      final payload = await _api.fetchHistory();
+      if (payload.readings.isEmpty) return;
+      final points = payload.readings
+          .take(7)
+          .toList()
+          .reversed
+          .map((r) => r.level)
+          .toList();
+      if (points.isNotEmpty) {
+        tren6Jam.assignAll(points);
+      }
+    } catch (_) {
+      // Abaikan kegagalan trend; data realtime tetap tampil.
+    }
   }
 
   void cobaLagi() {
-    setSimulasiStatus(StatusAir.normal);
+    muatRealtime();
   }
 }

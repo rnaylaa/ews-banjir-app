@@ -3,14 +3,19 @@ enum StatusAir {
   siaga,
   bahaya;
 
-  static StatusAir dariKetinggian(double ketinggian) {
-    if (ketinggian < 120) {
-      return StatusAir.normal;
+  // Batas ambang sensor (satuan: jarak cm dari sensor ke permukaan air).
+  // Semakin kecil jarak = permukaan air makin dekat sensor = makin berbahaya.
+  static const double batasSiagaCm = 100.0; // jarak <= 100 -> SIAGA
+  static const double batasBahayaCm = 50.0; // jarak <= 50  -> BAHAYA
+
+  static StatusAir dariJarak(double jarakCm) {
+    if (jarakCm <= batasBahayaCm) {
+      return StatusAir.bahaya;
     }
-    if (ketinggian < 160) {
+    if (jarakCm <= batasSiagaCm) {
       return StatusAir.siaga;
     }
-    return StatusAir.bahaya;
+    return StatusAir.normal;
   }
 
   String get judul {
@@ -23,11 +28,15 @@ enum StatusAir {
 
   String get deskripsiPeringatan {
     return switch (this) {
-      StatusAir.normal => 'Air normal. Tetap pantau sungai.',
+      StatusAir.normal =>
+        'Air terjangkau. Sensor menunjukkan jarak aman. '
+        'Pantau tetap dilakukan setiap jam.',
       StatusAir.siaga =>
-        'Air melewati batas Siaga.\nWaspada dan siapkan kebutuhan.',
+        'Sensor menunjukkan jarak SIAGA (≤100 cm). '
+        'Waspada dan siapkan kebutuhan penampungan.',
       StatusAir.bahaya =>
-        'Potensi banjir. Segera menjauh\ndari bantaran sungai.',
+        'Sensor menunjukkan jarak BAHAYA (≤50 cm). '
+        'Potensi banjir. Segera menjauh dari bantaran sungai.',
     };
   }
 

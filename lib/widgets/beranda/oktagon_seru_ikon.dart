@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class OktagonSeruIkon extends StatelessWidget {
   const OktagonSeruIkon({super.key, required this.size, required this.warna});

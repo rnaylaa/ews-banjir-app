@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:get/get.dart';
 
 import '../../controllers/beranda_controller.dart';
@@ -43,9 +43,9 @@ class BerandaHeader extends StatelessWidget {
                     ? const Color(0xFF2DD4A0)
                     : const Color(0xFFFF6B73);
                 return Tooltip(
-                  message: 'Ketuk untuk simulasi status',
+                  message: 'Ketuk untuk muat ulang data realtime',
                   child: InkWell(
-                    onTap: controller.siklusSimulasiStatus,
+                    onTap: controller.cobaLagi,
                     borderRadius: BorderRadius.circular(12),
                     child: Padding(
                       padding: const EdgeInsets.symmetric(vertical: 2),

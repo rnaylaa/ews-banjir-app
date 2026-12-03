@@ -1,6 +1,6 @@
 import 'dart:math' as math;
 
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:get/get.dart';
 
 import '../../controllers/beranda_controller.dart';
@@ -16,12 +16,8 @@ class WaterLevelCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Obx(() {
       final status = controller.statusAir;
-      final value = controller.ketinggianAir.value;
-      final rate = controller.lajuPerubahan.value;
+      final jarak = controller.jarakSensor.value;
       final accent = warnaStatus(status);
-      final rateLabel = rate == 0
-          ? '→ Stabil · ±0 cm/jam'
-          : '${rate > 0 ? '▲ Naik' : '▼ Turun'} · ${rate > 0 ? '+' : ''}${rate.round()} cm/jam';
 
       return Container(
         width: double.infinity,
@@ -31,10 +27,10 @@ class WaterLevelCard extends StatelessWidget {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             _WaterTank(
-              value: value,
+              value: jarak,
               maxValue: 200,
-              warningLimit: controller.batasSiaga.value,
-              dangerLimit: controller.batasBahaya.value,
+              warningLimit: BerandaController.batasSiagaCm,
+              dangerLimit: BerandaController.batasBahayaCm,
               status: status,
             ),
             const SizedBox(width: 24),
@@ -44,7 +40,7 @@ class WaterLevelCard extends StatelessWidget {
                 children: [
                   const SizedBox(height: 4),
                   Text(
-                    'Ketinggian air',
+                    'Jarak Sensor',
                     style: teksPoppins(color: berandaMuted, size: 15),
                   ),
                   Row(
@@ -52,7 +48,7 @@ class WaterLevelCard extends StatelessWidget {
                     textBaseline: TextBaseline.alphabetic,
                     children: [
                       Text(
-                        value.round().toString(),
+                        jarak.round().toString(),
                         style: teksPoppins(
                           color: Colors.white,
                           size: 64,
@@ -73,16 +69,13 @@ class WaterLevelCard extends StatelessWidget {
                       vertical: 7,
                     ),
                     decoration: BoxDecoration(
-                      color: (rate == 0 ? berandaCyan : accent)
-                          .withValues(alpha: 0.14),
+                      color: accent.withValues(alpha: 0.14),
                       borderRadius: BorderRadius.circular(12),
                     ),
                     child: Text(
-                      rateLabel,
+                      status.deskripsiPeringatan.split('\n')[0],
                       style: teksPoppins(
-                        color: rate == 0
-                            ? const Color(0xFF2DD4A0)
-                            : accent,
+                        color: accent,
                         size: 12,
                         weight: FontWeight.w600,
                       ),
@@ -90,20 +83,22 @@ class WaterLevelCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 10),
                   Text(
-                    'Diperbarui 10 detik lalu',
+                    'Diperbarui ${_formatWaktu(controller.waktuTerakhir.value)}',
                     style: teksPoppins(color: berandaMuted, size: 11),
                   ),
                   const SizedBox(height: 6),
                   _LevelLegend(
                     color: const Color(0xFFFFC43D),
                     title: 'Siaga',
-                    value: controller.batasSiaga.value,
+                    value: BerandaController.batasSiagaCm,
+                    note: 'jarak ≤ 100 cm',
                   ),
                   const SizedBox(height: 2),
                   _LevelLegend(
                     color: const Color(0xFFFF6B73),
                     title: 'Bahaya',
-                    value: controller.batasBahaya.value,
+                    value: BerandaController.batasBahayaCm,
+                    note: 'jarak ≤ 50 cm',
                   ),
                 ],
               ),
@@ -113,6 +108,19 @@ class WaterLevelCard extends StatelessWidget {
       );
     });
   }
+
+  String _formatWaktu(String waktu) {
+    if (waktu.isEmpty) return '-';
+    // Format "2026-12-01 10:16:43" → "10.16"
+    try {
+      final parts = waktu.split(' ');
+      if (parts.length >= 2) {
+        final jam = parts[1].split(':');
+        return '${jam[0]}.${jam[1]} WIB';
+      }
+    } catch (_) {}
+    return waktu;
+  }
 }
 
 class _LevelLegend extends StatelessWidget {
@@ -120,11 +128,13 @@ class _LevelLegend extends StatelessWidget {
     required this.color,
     required this.title,
     required this.value,
+    required this.note,
   });
 
   final Color color;
   final String title;
   final double value;
+  final String note;
 
   @override
   Widget build(BuildContext context) {
@@ -140,7 +150,7 @@ class _LevelLegend extends StatelessWidget {
         ),
         const SizedBox(width: 10),
         SizedBox(
-          width: 62,
+          width: 70,
           child: Text(
             title,
             softWrap: false,
@@ -158,6 +168,18 @@ class _LevelLegend extends StatelessWidget {
             color: color,
             size: 12,
             weight: FontWeight.w500,
+          ),
+        ),
+        const SizedBox(width: 8),
+        Flexible(
+          child: Text(
+            note,
+            softWrap: false,
+            style: teksPoppins(
+              color: berandaMuted,
+              size: 10,
+            ),
+            overflow: TextOverflow.ellipsis,
           ),
         ),
       ],
@@ -213,9 +235,12 @@ class _WaterTankState extends State<_WaterTank>
   Widget build(BuildContext context) {
     const tankWidth = 72.0;
     const tankHeight = 200.0;
+    // thresholdY: posisi garis ambang di dalam tank (0=atas, tankHeight=bawah)
     double thresholdY(double limit) =>
         tankHeight * (1 - (limit / widget.maxValue).clamp(0.0, 1.0));
-    final targetFraction = (widget.value / widget.maxValue).clamp(0.0, 1.0);
+
+    // JARAK sensor: kecil = air tinggi (tank penuh), besar = air rendah (tank kosong)
+    final fraction = (1 - (widget.value / widget.maxValue)).clamp(0.0, 1.0);
 
     return Container(
       width: tankWidth,
@@ -227,7 +252,7 @@ class _WaterTankState extends State<_WaterTank>
       child: ClipRRect(
         borderRadius: BorderRadius.circular(tankWidth / 2 - 2),
         child: TweenAnimationBuilder<double>(
-          tween: Tween<double>(begin: targetFraction, end: targetFraction),
+          tween: Tween<double>(begin: fraction, end: fraction),
           duration: const Duration(milliseconds: 500),
           curve: Curves.easeInOut,
           builder: (context, fraction, _) => AnimatedBuilder(
@@ -239,8 +264,9 @@ class _WaterTankState extends State<_WaterTank>
                 wavePhase: _waveController.value * 2 * math.pi,
                 warningY: thresholdY(widget.warningLimit),
                 dangerY: thresholdY(widget.dangerLimit),
-                warningCovered: widget.value >= widget.warningLimit,
-                dangerCovered: widget.value >= widget.dangerLimit,
+                // Jarak <= limit = air mencapai batas itu
+                warningCovered: widget.value <= widget.warningLimit,
+                dangerCovered: widget.value <= widget.dangerLimit,
                 status: widget.status,
               ),
             ),
