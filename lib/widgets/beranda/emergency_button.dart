@@ -1,8 +1,10 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:get/get.dart';
+import 'package:url_launcher/url_launcher.dart';
 
 import '../../controllers/beranda_controller.dart';
 import '../../models/water_level_model.dart';
+import '../../services/emergency_contact_store.dart';
 import 'beranda_styles.dart';
 
 class EmergencyButton extends StatelessWidget {
@@ -68,7 +70,52 @@ void showEmergencyContactsBottomSheet(BuildContext context) {
     shape: const RoundedRectangleBorder(
       borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
     ),
-    builder: (context) => SafeArea(
+    builder: (_) => const _EmergencyContactsSheet(),
+  );
+}
+
+class _EmergencyContactsSheet extends StatefulWidget {
+  const _EmergencyContactsSheet();
+
+  @override
+  State<_EmergencyContactsSheet> createState() =>
+      _EmergencyContactsSheetState();
+}
+
+class _EmergencyContactsSheetState extends State<_EmergencyContactsSheet> {
+  late Future<List<EmergencyContact>> _contactsFuture;
+
+  @override
+  void initState() {
+    super.initState();
+    _contactsFuture = EmergencyContactStore.load();
+  }
+
+  Future<void> _call(EmergencyContact contact) async {
+    if (contact.phone.isEmpty) {
+      _showMessage('Atur nomor kontak terlebih dahulu di Pengaturan.');
+      return;
+    }
+
+    try {
+      final launched = await launchUrl(contact.phoneUri);
+      if (!launched && mounted) {
+        _showMessage('Perangkat tidak dapat membuka aplikasi telepon.');
+      }
+    } on Object catch (error) {
+      if (mounted) _showMessage('Gagal membuka aplikasi telepon: $error');
+    }
+  }
+
+  void _showMessage(String message) {
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
       child: Padding(
         padding: const EdgeInsets.fromLTRB(20, 12, 20, 24),
         child: Column(
@@ -87,7 +134,7 @@ void showEmergencyContactsBottomSheet(BuildContext context) {
             ),
             const SizedBox(height: 18),
             Text(
-              'Nomor Darurat',
+              'Kontak Darurat',
               style: teksPoppins(
                 color: Colors.white,
                 size: 17,
@@ -95,53 +142,111 @@ void showEmergencyContactsBottomSheet(BuildContext context) {
               ),
             ),
             const SizedBox(height: 12),
-            const _EmergencyContact(
-              name: 'BPBD Kota Malang',
-              number: 'Nomor sedang diperbarui',
-              icon: Icons.location_city_outlined,
+            FutureBuilder<List<EmergencyContact>>(
+              future: _contactsFuture,
+              builder: (context, snapshot) {
+                if (snapshot.connectionState == ConnectionState.waiting) {
+                  return const Padding(
+                    padding: EdgeInsets.all(20),
+                    child: Center(
+                      child: CircularProgressIndicator(color: berandaCyan),
+                    ),
+                  );
+                }
+                if (snapshot.hasError) {
+                  return Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Kontak gagal dimuat: ${snapshot.error}',
+                        style: teksPoppins(color: berandaDescription, size: 12),
+                      ),
+                      TextButton(
+                        onPressed: () => setState(
+                          () => _contactsFuture = EmergencyContactStore.load(),
+                        ),
+                        child: const Text('Coba lagi'),
+                      ),
+                    ],
+                  );
+                }
+
+                final contacts = snapshot.data ?? const <EmergencyContact>[];
+                return Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    for (int i = 0; i < contacts.length; i++) ...[
+                      if (i > 0)
+                        const Divider(color: Colors.white12, height: 20),
+                      _EmergencyContact(
+                        contact: contacts[i],
+                        onTap: () => _call(contacts[i]),
+                      ),
+                    ],
+                  ],
+                );
+              },
             ),
-            const Divider(color: Colors.white12, height: 20),
-            const _EmergencyContact(
-              name: 'Layanan Darurat',
-              number: '112',
-              icon: Icons.phone_in_talk_outlined,
+            const SizedBox(height: 8),
+            Text(
+              'Nomor yang belum diatur dapat ditambahkan di Pengaturan.',
+              style: teksPoppins(color: berandaMuted, size: 11),
             ),
           ],
         ),
       ),
-    ),
-  );
+    );
+  }
 }
 
 class _EmergencyContact extends StatelessWidget {
-  const _EmergencyContact({
-    required this.name,
-    required this.number,
-    required this.icon,
-  });
+  const _EmergencyContact({required this.contact, required this.onTap});
 
-  final String name;
-  final String number;
-  final IconData icon;
+  final EmergencyContact contact;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      children: [
-        Icon(icon, color: const Color(0xFF36C6F4), size: 20),
-        const SizedBox(width: 12),
-        Expanded(
-          child: Text(
-            name,
-            style: teksPoppins(
-              color: Colors.white,
-              size: 12,
-              weight: FontWeight.w500,
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(12),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(vertical: 4),
+        child: Row(
+          children: [
+            const Icon(
+              Icons.phone_in_talk_outlined,
+              color: Color(0xFF36C6F4),
+              size: 20,
             ),
-          ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    contact.name,
+                    style: teksPoppins(
+                      color: Colors.white,
+                      size: 12,
+                      weight: FontWeight.w500,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    contact.phone.isEmpty
+                        ? 'Nomor belum diatur'
+                        : contact.phone,
+                    style: teksPoppins(color: berandaMuted, size: 10),
+                  ),
+                ],
+              ),
+            ),
+            if (contact.phone.isNotEmpty)
+              const Icon(Icons.call, color: berandaCyan, size: 18),
+          ],
         ),
-        Text(number, style: teksPoppins(color: berandaMuted, size: 10)),
-      ],
+      ),
     );
   }
 }
