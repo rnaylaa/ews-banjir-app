@@ -1,9 +1,9 @@
 import 'dart:async';
-
 import 'package:get/get.dart';
 
 import '../models/water_level_model.dart';
 import '../services/backend_api.dart';
+import '../services/notification_service.dart';
 
 class BerandaController extends GetxController {
   BerandaController({this.autoStart = true});
@@ -12,13 +12,18 @@ class BerandaController extends GetxController {
   final bool autoStart;
 
   final BackendApi _api = BackendApi();
+  late final NotificationService _notifService;
 
   // Data realtime dari Firebase ews_realtime
   final RxDouble jarakSensor = 0.0.obs;
+  final Rx<double?> levelBaterai = Rx<double?>(null);
   final RxString statusText = 'Normal'.obs;
   final RxString waktuTerakhir = ''.obs;
   final RxBool isSensorOnline = true.obs;
   final RxBool isOffline = false.obs;
+  final RxBool sedangMemuat = false.obs;
+  final RxString panelSurya = ''.obs;
+  final RxDouble wifiRssi = double.nan.obs;
 
   // Ambang batas (jarak cm) - selaras dengan model & backend
   static const double batasSiagaCm = 100.0;
@@ -34,12 +39,13 @@ class BerandaController extends GetxController {
   @override
   void onInit() {
     super.onInit();
+    _notifService = Get.put(NotificationService(enabled: autoStart));
     if (autoStart) {
       muatRealtime();
       // Polling tiap 10 detik agar beranda selalu sinkron dengan ews_realtime
       _timer = Timer.periodic(
         const Duration(seconds: 10),
-        (_) => muatRealtime(),
+        (_) => muatRealtime(menandaiMemuat: false),
       );
     }
   }
@@ -50,18 +56,26 @@ class BerandaController extends GetxController {
     super.onClose();
   }
 
-  Future<void> muatRealtime() async {
+  Future<void> muatRealtime({bool menandaiMemuat = true}) async {
+    if (menandaiMemuat) sedangMemuat.value = true;
     try {
       final reading = await _api.fetchRealtime();
       jarakSensor.value = reading.jarakCm;
       statusText.value = reading.status;
       waktuTerakhir.value = reading.waktu;
+      levelBaterai.value = reading.baterai;
+      panelSurya.value = reading.panelSurya ?? '';
+      wifiRssi.value = reading.wifiRssi ?? double.nan;
       isOffline.value = false;
       isSensorOnline.value = true;
+
+      _notifService.checkAndTrigger(reading);
       await _muatTrend();
     } catch (_) {
       isOffline.value = true;
       isSensorOnline.value = false;
+    } finally {
+      if (menandaiMemuat) sedangMemuat.value = false;
     }
   }
 

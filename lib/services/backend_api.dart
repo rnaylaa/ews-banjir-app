@@ -49,17 +49,33 @@ class RealtimeReading {
     required this.jarakCm,
     required this.status,
     required this.waktu,
+    this.baterai,
+    this.panelSurya,
+    this.wifiRssi,
   });
 
   final double jarakCm;
   final String status;
   final String waktu;
 
+  /// Persentase baterai sensor (0-100) yang dikirim langsung ke Firebase node
+  /// `ews_realtime` sebagai angka murni tanpa tanda "%".
+  final double? baterai;
+
+  /// Status panel surya dari Firebase (`panel_surya`, mis. "Aktif" / "Tidak aktif").
+  final String? panelSurya;
+
+  /// Kekuatan sinyal WiFi dalam dBm dari Firebase (`wifi_rssi`, mis. -62).
+  final double? wifiRssi;
+
   factory RealtimeReading.fromJson(Map<String, dynamic> json) {
     return RealtimeReading(
       jarakCm: (json['jarak_cm'] as num?)?.toDouble() ?? 0,
       status: json['status'] as String? ?? 'Normal',
       waktu: json['waktu'] as String? ?? '',
+      baterai: (json['baterai'] as num?)?.toDouble(),
+      panelSurya: json['panel_surya'] as String?,
+      wifiRssi: (json['wifi_rssi'] as num?)?.toDouble(),
     );
   }
 }
@@ -84,11 +100,17 @@ class HistoryPayload {
 }
 
 class ReadingItem {
-  const ReadingItem({required this.level, required this.timestamp, required this.status});
+  const ReadingItem({
+    required this.level,
+    required this.timestamp,
+    required this.status,
+    this.waktu = '',
+  });
 
   final double level;
   final DateTime timestamp;
   final String status;
+  final String waktu;
 
   factory ReadingItem.fromJson(Map<String, dynamic> json) {
     return ReadingItem(
@@ -96,6 +118,7 @@ class ReadingItem {
       timestamp: DateTime.tryParse(json['timestamp'] as String? ?? '') ??
           DateTime.fromMillisecondsSinceEpoch(0),
       status: json['status'] as String? ?? 'Normal',
+      waktu: json['waktu'] as String? ?? '',
     );
   }
 }

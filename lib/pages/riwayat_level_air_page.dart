@@ -1,4 +1,7 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
+
 import '../services/backend_api.dart';
 import '../widgets/bottom_nav_bar.dart';
 
@@ -36,10 +39,39 @@ class _RiwayatLevelAirPageState
   bool _loading = true;
   String? _error;
 
+  // Auto-refresh interval (ubah Duration(seconds: 1) jadi detik lain jika butuh)
+  static const Duration _refreshInterval = Duration(seconds: 1);
+
+  late Timer _refreshTimer;
+
   @override
   void initState() {
     super.initState();
     _load();
+    _startAutoRefresh();
+  }
+
+  void _startAutoRefresh() {
+    _refreshTimer = Timer.periodic(_refreshInterval, (_) => _refreshData());
+  }
+
+  Future<void> _refreshData() async {
+    try {
+      final data = await _api.fetchHistory();
+      if (!mounted) return;
+      setState(() => _payload = data);
+      setState(() => _loading = false);
+    } catch (e) {
+      // Bisakah diabaikan atau log error, tapi jangan break UI
+      if (!mounted) return;
+      setState(() => _error = e.toString());
+    }
+  }
+
+  @override
+  void dispose() {
+    _refreshTimer.cancel();
+    super.dispose();
   }
 
   Future<void> _load() async {
@@ -458,7 +490,7 @@ class _RiwayatLevelAirPageState
       widgets.add(
         _eventCard(
           title: item.status,
-          date: _formatTime(item.timestamp),
+          date: item.waktu.isNotEmpty ? item.waktu : _formatTime(item.timestamp),
           value: '${item.level.toStringAsFixed(0)} cm',
           color: isBahaya ? red : yellow,
           icon: Icons.warning_amber_rounded,

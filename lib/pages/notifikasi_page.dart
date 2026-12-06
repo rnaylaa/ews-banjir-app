@@ -1,5 +1,8 @@
+import 'dart:async';
+
 import 'package:material_ui/material_ui.dart';
 
+import '../services/notification_store.dart';
 import '../widgets/beranda/beranda_styles.dart';
 
 class NotifikasiPage extends StatefulWidget {
@@ -10,20 +13,51 @@ class NotifikasiPage extends StatefulWidget {
 }
 
 class _NotifikasiPageState extends State<NotifikasiPage> {
-  final List<_Peringatan> _peringatan = _buatContohPeringatan();
+  List<NotificationEvent> _riwayat = const [];
+  Timer? _refreshTimer;
 
-  int get _belumDibaca => _peringatan.where((item) => !item.dibaca).length;
+  int get _belumDibaca => _riwayat.where((item) => !item.isRead).length;
+
+  @override
+  void initState() {
+    super.initState();
+    _muatRiwayat();
+    // Auto-refresh setiap 2 detik agar notifikasi baru langsung muncul
+    // di halaman ini tanpa harus buka ulang halaman.
+    _refreshTimer = Timer.periodic(
+      const Duration(seconds: 2),
+      (_) => _muatRiwayat(),
+    );
+  }
+
+  @override
+  void dispose() {
+    _refreshTimer?.cancel();
+    super.dispose();
+  }
+
+  Future<void> _muatRiwayat() async {
+    try {
+      final data = await NotificationStore.load();
+      if (!mounted) return;
+      // Jangan timpa isi UI kalau sedang membuka detail (hindari flicker).
+      if (!mounted) return;
+      setState(() => _riwayat = data);
+    } catch (_) {
+      // Ignore
+    }
+  }
 
   void _tandaiSemuaDibaca() {
     setState(() {
-      for (final item in _peringatan) {
-        item.dibaca = true;
+      for (final item in _riwayat) {
+        item.isRead = true;
       }
     });
   }
 
-  void _bukaPeringatan(_Peringatan item) {
-    setState(() => item.dibaca = true);
+  void _bukaDetail(NotificationEvent item) {
+    setState(() => item.isRead = true);
     showModalBottomSheet<void>(
       context: context,
       backgroundColor: berandaCard,
@@ -38,7 +72,7 @@ class _NotifikasiPageState extends State<NotifikasiPage> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                item.judul,
+                item.title,
                 style: teksPoppins(
                   color: Colors.white,
                   size: 18,
@@ -47,14 +81,21 @@ class _NotifikasiPageState extends State<NotifikasiPage> {
               ),
               const SizedBox(height: 8),
               Text(
-                item.detail,
+                item.body,
                 style: teksPoppins(color: berandaDescription, size: 14),
               ),
-              const SizedBox(height: 16),
+              const SizedBox(height: 8),
               Text(
-                item.saran,
-                style: teksPoppins(color: berandaCyan, size: 13),
+                'Waktu: ${item.waktu}',
+                style: teksPoppins(color: berandaMuted, size: 12),
               ),
+              if (item.jarakCm > 0) ...[
+                const SizedBox(height: 4),
+                Text(
+                  'Jarak Sensor: ${item.jarakCm.round()} cm',
+                  style: teksPoppins(color: berandaCyan, size: 13),
+                ),
+              ],
             ],
           ),
         ),
@@ -120,52 +161,41 @@ class _NotifikasiPageState extends State<NotifikasiPage> {
                 ],
               ),
               const SizedBox(height: 8),
-              Text(
-                'Contoh riwayat peringatan',
-                style: teksPoppins(
-                  color: const Color(0xFFEDF3FF),
-                  size: 13,
-                  weight: FontWeight.w600,
-                ),
-              ),
-              const SizedBox(height: 12),
-              for (final item in _peringatan) ...[
-                _PeringatanCard(item: item, onTap: () => _bukaPeringatan(item)),
-                const SizedBox(height: 12),
-              ],
-              Container(
-                width: double.infinity,
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 12,
-                ),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF103046),
-                  borderRadius: BorderRadius.circular(16),
-                ),
-                child: Text(
-                  'Data di atas masih contoh. Hubungkan sumber sensor dan '
-                  'layanan peringatan untuk mengirim notifikasi otomatis.',
-                  style: teksPoppins(color: const Color(0xFF9BDAF3), size: 12),
-                ),
-              ),
-              const SizedBox(height: 10),
-              TextButton.icon(
-                onPressed: () => _bukaPeringatan(_peringatan.last),
-                style: TextButton.styleFrom(
-                  foregroundColor: berandaCyan,
-                  padding: EdgeInsets.zero,
-                ),
-                icon: const Icon(Icons.arrow_forward, size: 16),
-                label: Text(
-                  'Contoh peringatan darurat',
-                  style: teksPoppins(
-                    color: berandaCyan,
-                    size: 12,
-                    weight: FontWeight.w500,
-                  ),
-                ),
-              ),
+              if (_riwayat.isEmpty)
+                Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Belum ada riwayat peringatan',
+                      style: teksPoppins(
+                        color: const Color(0xFFEDF3FF),
+                        size: 13,
+                        weight: FontWeight.w600,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    Container(
+                      width: double.infinity,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 14,
+                        vertical: 12,
+                      ),
+                      decoration: BoxDecoration(
+                        color: const Color(0xFF103046),
+                        borderRadius: BorderRadius.circular(16),
+                      ),
+                      child: Text(
+                        'Data di atas otomatis tersimpan saat notifikasi bahaya atau kembali aman muncul.',
+                        style: teksPoppins(color: const Color(0xFF9BDAF3), size: 12),
+                      ),
+                    ),
+                  ],
+                )
+              else
+                for (final item in _riwayat) ...[
+                  _NotifikasiCard(item: item, onTap: () => _bukaDetail(item)),
+                  const SizedBox(height: 12),
+                ],
             ],
           ),
         ),
@@ -174,64 +204,33 @@ class _NotifikasiPageState extends State<NotifikasiPage> {
   }
 }
 
-class _Peringatan {
-  _Peringatan({
-    required this.judul,
-    required this.ringkasan,
-    required this.waktu,
-    required this.detail,
-    required this.saran,
-    required this.warna,
-    required this.ikon,
-    this.dibaca = false,
-  });
+class _NotifikasiCard extends StatelessWidget {
+  const _NotifikasiCard({required this.item, required this.onTap});
 
-  final String judul;
-  final String ringkasan;
-  final String waktu;
-  final String detail;
-  final String saran;
-  final Color warna;
-  final IconData ikon;
-  bool dibaca;
-}
-
-List<_Peringatan> _buatContohPeringatan() => [
-  _Peringatan(
-    judul: 'Air dalam batas normal',
-    ringkasan: '85 cm · Air kembali aman.',
-    waktu: '09.41 · Baru saja',
-    detail: 'Contoh pembaruan tinggi air: 85 cm, kondisi kembali normal.',
-    saran: 'Tetap pantau perubahan tinggi air di sekitar Anda.',
-    warna: berandaSuccess,
-    ikon: Icons.check_rounded,
-  ),
-  _Peringatan(
-    judul: 'Air mulai naik',
-    ringkasan: '140 cm · Tetap waspada.',
-    waktu: '08.25 · 1 jam lalu',
-    detail: 'Contoh peringatan siaga saat tinggi air mencapai 140 cm.',
-    saran: 'Siapkan kebutuhan penting dan ikuti informasi petugas setempat.',
-    warna: berandaWarning,
-    ikon: Icons.warning_amber_rounded,
-  ),
-  _Peringatan(
-    judul: 'Bahaya! Potensi banjir',
-    ringkasan: '175 cm · Jauhi bantaran sungai.',
-    waktu: '07.10 · 2 jam lalu',
-    detail: 'Contoh peringatan bahaya saat tinggi air mencapai 175 cm.',
-    saran: 'Menjauh dari sungai dan segera menuju tempat yang lebih tinggi.',
-    warna: berandaDanger,
-    ikon: Icons.error_outline_rounded,
-    dibaca: true,
-  ),
-];
-
-class _PeringatanCard extends StatelessWidget {
-  const _PeringatanCard({required this.item, required this.onTap});
-
-  final _Peringatan item;
+  final NotificationEvent item;
   final VoidCallback onTap;
+
+  Color _warnaStatus(String status) {
+    switch (status) {
+      case 'Bahaya':
+        return berandaDanger;
+      case 'Siaga':
+        return berandaWarning;
+      default:
+        return berandaSuccess;
+    }
+  }
+
+  IconData _ikonStatus(String status) {
+    switch (status) {
+      case 'Bahaya':
+        return Icons.error_outline_rounded;
+      case 'Siaga':
+        return Icons.warning_amber_rounded;
+      default:
+        return Icons.check_rounded;
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -246,7 +245,7 @@ class _PeringatanCard extends StatelessWidget {
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(20),
             border: Border.all(
-              color: item.dibaca ? berandaBorder : const Color(0xFF2F4A68),
+              color: item.isRead ? berandaBorder : const Color(0xFF2F4A68),
             ),
           ),
           child: Row(
@@ -256,10 +255,11 @@ class _PeringatanCard extends StatelessWidget {
                 width: 40,
                 height: 40,
                 decoration: BoxDecoration(
-                  color: item.warna.withValues(alpha: 0.12),
+                  color: _warnaStatus(item.status).withValues(alpha: 0.12),
                   borderRadius: BorderRadius.circular(13),
                 ),
-                child: Icon(item.ikon, color: item.warna, size: 23),
+                child: Icon(_ikonStatus(item.status),
+                    color: _warnaStatus(item.status), size: 23),
               ),
               const SizedBox(width: 12),
               Expanded(
@@ -267,7 +267,7 @@ class _PeringatanCard extends StatelessWidget {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      item.judul,
+                      item.title,
                       style: teksPoppins(
                         color: const Color(0xFFEDF3FF),
                         size: 14,
@@ -276,7 +276,7 @@ class _PeringatanCard extends StatelessWidget {
                     ),
                     const SizedBox(height: 3),
                     Text(
-                      item.ringkasan,
+                      item.body,
                       style: teksPoppins(color: berandaDescription, size: 11.5),
                     ),
                     const SizedBox(height: 4),
@@ -287,7 +287,7 @@ class _PeringatanCard extends StatelessWidget {
                   ],
                 ),
               ),
-              if (!item.dibaca)
+              if (!item.isRead)
                 Padding(
                   padding: const EdgeInsets.only(top: 2),
                   child: Container(

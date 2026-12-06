@@ -7,7 +7,6 @@ import 'halaman.dart';
 import 'pages/riwayat_level_air_page.dart';
 import 'splash_screen.dart';
 import 'widgets/bottom_nav_bar.dart';
-import 'pengaturan_sensor_screen.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -75,6 +74,11 @@ class _ShellScreenState extends State<ShellScreen> {
         onRiwayatTap: () {
           setState(() {
             _selectedIndex = 1;
+          });
+        },
+        onNotifikasiTap: () {
+          setState(() {
+            _selectedIndex = 2;
           });
         },
       ),

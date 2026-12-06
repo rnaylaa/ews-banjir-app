@@ -1,8 +1,15 @@
-
 import 'package:flutter/material.dart';
+import 'package:get/get.dart';
+
+import 'controllers/beranda_controller.dart';
 
 class PengaturanSensorScreen extends StatefulWidget {
-  const PengaturanSensorScreen({super.key});
+  const PengaturanSensorScreen({
+    super.key,
+    this.showBottomNav = true,
+  });
+
+  final bool showBottomNav;
 
   @override
   State<PengaturanSensorScreen> createState() =>
@@ -13,39 +20,61 @@ class _PengaturanSensorScreenState
     extends State<PengaturanSensorScreen> {
   int _selectedIndex = 3;
 
-  bool _isOnline = true;
   bool _showDevice = false;
   bool _notification = true;
   bool _sound = true;
-  bool _darkMode = true;
-  bool _largeFont = false;
-  bool _solarActive = true;
+
+  // Nilai level baterai dibaca langsung dari BerandaController (state reaktif
+  // GetX). Hanya baterai yang perlu disinkronkan ke widget lokal; status
+  // online dibaca langsung lewat `isSensorOnline.value` saat render.
+  late final BerandaController _controller;
+  late final Worker _stateWorker;
+  int _lastBateraiSeen = -1;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = Get.find<BerandaController>();
+    _lastBateraiSeen = _controller.levelBaterai.value?.round() ?? -1;
+    _stateWorker = ever(_controller.levelBaterai, (double? value) {
+      final persen = value?.round() ?? -1;
+      if (persen != _lastBateraiSeen && mounted) {
+        setState(() => _lastBateraiSeen = persen);
+      }
+    });
+  }
+
+  @override
+  void dispose() {
+    _stateWorker.dispose();
+    super.dispose();
+  }
+
+  int get _bateraiLevel => _lastBateraiSeen;
 
   static const cyan = Color(0xFF38C5F4);
   static const darkBg = Color(0xFF090D16);
   static const darkCard = Color(0xFF111927);
   static const darkCard2 = Color(0xFF152135);
 
-  Color get bg => _darkMode ? darkBg : const Color(0xFFF1F5FA);
-  Color get card => _darkMode ? darkCard : Colors.white;
-  Color get card2 => _darkMode ? darkCard2 : const Color(0xFFEAF2FA);
-  Color get textColor => _darkMode ? Colors.white : const Color(0xFF172334);
-  Color get secondary => _darkMode
-      ? const Color(0xFF9BAAC0)
-      : const Color(0xFF64748B);
-  Color get borderColor =>
-      _darkMode ? const Color(0xFF243247) : const Color(0xFFDCE5EF);
+  Color get bg => darkBg;
+  Color get card => darkCard;
+  Color get card2 => darkCard2;
+  Color get textColor => Colors.white;
+  Color get secondary => const Color(0xFF9BAAC0);
+  Color get borderColor => const Color(0xFF243247);
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: bg,
       body: SafeArea(
-  child: _selectedIndex == 3
-      ? (_showDevice ? _devicePage() : _settingsPage())
-      : _placeholderPage(),
-),
-      bottomNavigationBar: _bottomNav(),
+        bottom: false,
+        child: _selectedIndex == 3
+            ? (_showDevice ? _devicePage() : _settingsPage())
+            : _placeholderPage(),
+      ),
+      bottomNavigationBar: widget.showBottomNav ? _bottomNav() : null,
     );
   }
 
@@ -74,9 +103,7 @@ class _PengaturanSensorScreenState
         _settingTile(
           icon: Icons.notifications_none_rounded,
           title: 'Notifikasi',
-          subtitle: _notification
-              ? 'Peringatan diterima'
-              : 'Notifikasi tidak diterima',
+          subtitle: _notification ? 'Aktif' : 'Nonaktif',
           trailing: Switch(
             value: _notification,
             activeColor: cyan,
@@ -89,7 +116,7 @@ class _PengaturanSensorScreenState
         _settingTile(
           icon: Icons.volume_up_outlined,
           title: 'Suara alarm',
-          subtitle: _sound ? 'Alarm berbunyi saat bahaya' : 'Peringatan tanpa suara',
+          subtitle: _sound ? 'Aktif' : 'Nonaktif',
           trailing: Switch(
             value: _sound,
             activeColor: cyan,
@@ -100,46 +127,10 @@ class _PengaturanSensorScreenState
         const SizedBox(height: 10),
 
         _settingTile(
-          icon: Icons.dark_mode_outlined,
-          title: 'Mode gelap',
-          subtitle: _darkMode ? 'Tampilan terang aktif' : 'Tampilan terang aktif',
-          trailing: Switch(
-            value: _darkMode,
-            activeColor: cyan,
-            onChanged: (v) => setState(() => _darkMode = v),
-          ),
-        ),
-
-        const SizedBox(height: 10),
-
-        _settingTile(
-          icon: Icons.text_fields_rounded,
-          title: 'Ukuran huruf',
-          subtitle: _largeFont ? 'Besar' : 'Normal',
-          onTap: () => setState(() => _largeFont = !_largeFont),
-          trailing: Icon(
-            Icons.chevron_right,
-            color: secondary,
-          ),
-        ),
-
-        const SizedBox(height: 10),
-
-        _settingTile(
-          icon: Icons.info_outline_rounded,
-          title: 'Notifikasi dan alarm',
-          subtitle: 'Peringatan saat kondisi berbahaya',
-          onTap: _showNotificationInfo,
-          trailing: Icon(Icons.chevron_right, color: secondary),
-        ),
-
-        const SizedBox(height: 10),
-
-        _settingTile(
-          icon: Icons.tune_rounded,
-          title: 'Ambang batas & kontak',
+          icon: Icons.phone_in_talk_outlined,
+          title: 'Daftar Kontak',
           subtitle: 'Atur batas air dan nomor darurat',
-          onTap: _showThresholdInfo,
+          onTap: () => Navigator.of(context).pushNamed('/kontak-darurat'),
           trailing: Icon(Icons.chevron_right, color: secondary),
         ),
 
@@ -158,7 +149,20 @@ class _PengaturanSensorScreenState
     return ListView(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
       children: [
-        _topLabel(_isOnline ? 'Perangkat · Online' : 'Perangkat · Offline'),
+        Row(
+          children: [
+            IconButton(
+              icon: const Icon(Icons.arrow_back_rounded),
+              onPressed: () => setState(() => _showDevice = false),
+              padding: EdgeInsets.zero,
+              constraints: const BoxConstraints(),
+            ),
+            const SizedBox(width: 8),
+            _topLabel(_controller.isSensorOnline.value
+                ? 'Perangkat · Online'
+                : 'Perangkat · Offline'),
+          ],
+        ),
         const SizedBox(height: 12),
         Text(
           'Perangkat & Sensor',
@@ -187,8 +191,10 @@ class _PengaturanSensorScreenState
               child: _conditionCard(
                 Icons.wifi_rounded,
                 'Sinyal WiFi',
-                _isOnline ? 'Kuat' : 'Terputus',
-                _isOnline ? '-59 dBm' : 'Cek jaringan',
+                _controller.wifiRssi.value.isNaN
+                    ? '—'
+                    : '${_controller.wifiRssi.value.round()} dBm',
+                _controller.isSensorOnline.value ? 'Terhubung' : 'Terputus',
               ),
             ),
             const SizedBox(width: 10),
@@ -196,8 +202,10 @@ class _PengaturanSensorScreenState
               child: _conditionCard(
                 Icons.battery_6_bar_rounded,
                 'Baterai',
-                '82%',
-                'Daya tersedia',
+                _lastBateraiSeen < 0 ? '—' : '${_lastBateraiSeen}%',
+                _lastBateraiSeen < 0
+                    ? 'Data belum ada'
+                    : (_lastBateraiSeen <= 20 ? 'Kritis' : 'Daya tersedia'),
               ),
             ),
           ],
@@ -209,39 +217,41 @@ class _PengaturanSensorScreenState
 
         const SizedBox(height: 12),
 
-        SizedBox(
-          height: 52,
-          child: ElevatedButton(
-            onPressed: () {
-              setState(() => _isOnline = !_isOnline);
-              ScaffoldMessenger.of(context).showSnackBar(
-                SnackBar(
-                  content: Text(
-                    _isOnline
-                        ? 'Perangkat berhasil terhubung'
-                        : 'Perangkat disimulasikan offline',
-                  ),
+        Obx(() {
+          final isLoading = _controller.sedangMemuat.value;
+          return SizedBox(
+            height: 52,
+            child: ElevatedButton(
+              onPressed: isLoading ? null : () => _controller.cobaLagi(),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: cyan,
+                foregroundColor: darkBg,
+                disabledBackgroundColor: cyan.withOpacity(0.5),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
                 ),
-              );
-            },
-            style: ElevatedButton.styleFrom(
-              backgroundColor: cyan,
-              foregroundColor: darkBg,
-              shape: RoundedRectangleBorder(
-                borderRadius: BorderRadius.circular(16),
               ),
+              child: isLoading
+                  ? SizedBox(
+                      width: 24,
+                      height: 24,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 3,
+                        color: darkBg,
+                      ),
+                    )
+                  : const Text(
+                      'Segarkan status',
+                      style: TextStyle(fontWeight: FontWeight.bold),
+                    ),
             ),
-            child: Text(
-              _isOnline ? 'Segarkan status' : 'Coba hubungkan lagi',
-              style: const TextStyle(fontWeight: FontWeight.bold),
-            ),
-          ),
-        ),
+          );
+        }),
 
         const SizedBox(height: 10),
 
         Text(
-          _isOnline
+          _controller.isSensorOnline.value
               ? 'Pembaruan otomatis setiap 10 detik.'
               : 'Mode offline. Hubungkan perangkat untuk menerima data.',
           textAlign: TextAlign.center,
@@ -290,15 +300,21 @@ class _PengaturanSensorScreenState
           Row(
             children: [
               Icon(
-                _isOnline ? Icons.circle : Icons.circle,
-                color: _isOnline ? Colors.greenAccent : Colors.orange,
+                Icons.circle,
+                color: _controller.isSensorOnline.value
+                    ? Colors.greenAccent
+                    : Colors.orange,
                 size: 9,
               ),
               const SizedBox(width: 6),
               Text(
-                _isOnline ? 'Online · Data diperbarui' : 'Offline · Koneksi terputus',
+                _controller.isSensorOnline.value
+                    ? 'Online · Data diperbarui'
+                    : 'Offline · Koneksi terputus',
                 style: TextStyle(
-                  color: _isOnline ? Colors.greenAccent : Colors.orange,
+                  color: _controller.isSensorOnline.value
+                      ? Colors.greenAccent
+                      : Colors.orange,
                   fontSize: 12,
                   fontWeight: FontWeight.bold,
                 ),
@@ -307,9 +323,10 @@ class _PengaturanSensorScreenState
           ),
           const SizedBox(height: 6),
           Text(
-            _isOnline
+            _controller.isSensorOnline.value
                 ? 'Terhubung ke titik pemantauan.'
-                : 'Terakhir terhubung: 09.31',
+                : 'Terakhir terhubung: '
+                    '${_controller.waktuTerakhir.value.isEmpty ? '—' : _controller.waktuTerakhir.value.substring(11, 16)}',
             style: TextStyle(color: secondary, fontSize: 11),
           ),
         ],
@@ -321,14 +338,10 @@ class _PengaturanSensorScreenState
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: _darkMode
-            ? const Color(0xFF0B302F)
-            : const Color(0xFFE2F7F2),
+        color: const Color(0xFF0B302F),
         borderRadius: BorderRadius.circular(18),
         border: Border.all(
-          color: _darkMode
-              ? const Color(0xFF154F4B)
-              : const Color(0xFFB8E5D9),
+          color: const Color(0xFF154F4B),
         ),
       ),
       child: Row(
@@ -341,7 +354,9 @@ class _PengaturanSensorScreenState
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 Text(
-                  _isOnline ? 'Listrik memadai' : 'Data belum diperbarui',
+                  _controller.isSensorOnline.value
+                      ? 'Listrik memadai'
+                      : 'Data belum diperbarui',
                   style: TextStyle(
                     color: textColor,
                     fontWeight: FontWeight.bold,
@@ -349,7 +364,7 @@ class _PengaturanSensorScreenState
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  _isOnline
+                  _controller.isSensorOnline.value
                       ? 'Daya dari panel surya dan baterai.'
                       : 'Jangan gunakan data terakhir untuk memastikan kondisi.',
                   style: TextStyle(color: secondary, fontSize: 12),
@@ -386,14 +401,16 @@ class _PengaturanSensorScreenState
                   ),
                 ),
                 Text(
-                  _solarActive ? 'Mengisi baterai' : 'Status tidak diketahui',
+                  _controller.panelSurya.value.isEmpty
+                      ? 'Status tidak diketahui'
+                      : _controller.panelSurya.value,
                   style: TextStyle(color: secondary, fontSize: 12),
                 ),
               ],
             ),
           ),
           Text(
-            _solarActive && _isOnline ? 'Aktif' : '—',
+            '—',
             style: const TextStyle(
               color: Colors.greenAccent,
               fontWeight: FontWeight.bold,
@@ -431,7 +448,8 @@ class _PengaturanSensorScreenState
                     ),
                   ),
                   Text(
-                    'Bok Malang · Sensor Online · 82%',
+                    'Bok Malang · Sensor Online · '
+                    '${_bateraiLevel < 0 ? '—' : '$_bateraiLevel%'}',
                     style: TextStyle(color: secondary, fontSize: 11),
                   ),
                 ],
@@ -476,7 +494,7 @@ class _PengaturanSensorScreenState
                       style: TextStyle(
                         color: textColor,
                         fontWeight: FontWeight.w600,
-                        fontSize: _largeFont ? 17 : 14,
+                        fontSize: 14,
                       ),
                     ),
                     const SizedBox(height: 3),
@@ -547,7 +565,7 @@ class _PengaturanSensorScreenState
       width: 40,
       height: 40,
       decoration: BoxDecoration(
-        color: _darkMode ? const Color(0xFF10243A) : const Color(0xFFE0F5FF),
+        color: const Color(0xFF10243A),
         borderRadius: BorderRadius.circular(12),
       ),
       child: Icon(icon, color: cyan, size: 21),
@@ -580,7 +598,7 @@ class _PengaturanSensorScreenState
     final titles = ['Beranda', 'Riwayat', 'Notifikasi'];
     return Center(
       child: Text(
-        'Halaman ${titles[_selectedIndex]}\\n\\n'
+        'Halaman ${titles[_selectedIndex]}\n\n'
         'Bagian ini dikerjakan anggota lain.',
         textAlign: TextAlign.center,
         style: TextStyle(color: textColor),
@@ -595,9 +613,9 @@ class _PengaturanSensorScreenState
       selectedIndex: _selectedIndex,
       onDestinationSelected: (index) {
         setState(() {
-  _selectedIndex = index;
-  _showDevice = false;
-});
+          _selectedIndex = index;
+          _showDevice = false;
+        });
       },
       destinations: const [
         NavigationDestination(
@@ -621,49 +639,6 @@ class _PengaturanSensorScreenState
           label: 'Pengaturan',
         ),
       ],
-    );
-  }
-
-  void _showNotificationInfo() {
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        backgroundColor: card,
-        title: Text('Notifikasi dan alarm', style: TextStyle(color: textColor)),
-        content: Text(
-          'Pengaturan notifikasi dan suara alarm digunakan '
-          'untuk memberikan peringatan saat kondisi level air berbahaya.',
-          style: TextStyle(color: secondary),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Tutup'),
-          ),
-        ],
-      ),
-    );
-  }
-
-  void _showThresholdInfo() {
-    showDialog(
-      context: context,
-      builder: (context) => AlertDialog(
-        backgroundColor: card,
-        title: Text('Ambang batas & kontak', style: TextStyle(color: textColor)),
-        content: Text(
-          'Pengaturan ambang batas dan kontak darurat '
-          'dapat dikembangkan untuk mengatur batas level air '
-          'dan nomor penerima peringatan.',
-          style: TextStyle(color: secondary),
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Tutup'),
-          ),
-        ],
-      ),
     );
   }
 }

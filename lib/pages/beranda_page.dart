@@ -11,9 +11,14 @@ import '../widgets/beranda/trend_card.dart';
 import '../widgets/beranda/water_level_card.dart';
 
 class BerandaPage extends StatelessWidget {
-  const BerandaPage({super.key, this.onRiwayatTap});
+  const BerandaPage({
+    super.key,
+    this.onRiwayatTap,
+    this.onNotifikasiTap,
+  });
 
   final VoidCallback? onRiwayatTap;
+  final VoidCallback? onNotifikasiTap;
 
   @override
   Widget build(BuildContext context) {
@@ -42,7 +47,7 @@ class BerandaPage extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                BerandaHeader(controller: controller),
+                BerandaHeader(controller: controller, onNotifikasiTap: onNotifikasiTap),
                 const SizedBox(height: 18),
                 StatusBannerCard(controller: controller),
                 const SizedBox(height: 16),

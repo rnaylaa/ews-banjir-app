@@ -62,7 +62,14 @@ void main() {
       addTearDown(Get.reset);
 
       await tester.pumpWidget(
-        const MaterialApp(home: ShellScreen()),
+        MaterialApp(
+          home: const ShellScreen(),
+          localizationsDelegates: const <LocalizationsDelegate<dynamic>>[
+            DefaultMaterialLocalizations.delegate,
+            DefaultWidgetsLocalizations.delegate,
+          ],
+          supportedLocales: const <Locale>[Locale('en', 'US')],
+        ),
       );
       await tester.pump();
 
