@@ -1,17 +1,28 @@
-# ews_banjir_app
+# EWS Banjir
 
-A new Flutter project.
+Aplikasi Flutter untuk memantau peringatan dini banjir.
 
-## Getting Started
+## Menjalankan aplikasi
 
-This project is a starting point for a Flutter application.
+1. Pasang Flutter SDK yang memenuhi batas versi pada `pubspec.yaml` dan
+   pastikan perintah `flutter` tersedia di PATH.
+2. Dari folder project, jalankan:
 
-A few resources to get you started if this is your first Flutter project:
+   ```shell
+   flutter pub get
+   flutter run
+   ```
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+3. Jalankan pengujian dengan:
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+   ```shell
+   flutter test
+   ```
+
+## Fitur saat ini
+
+- Tab Notifikasi menyediakan contoh riwayat dan interaksi tandai-dibaca.
+- Nomor BPBD serta Ketua RT 19/20 dapat diatur di Pengaturan > Kontak Darurat.
+  Nomor disimpan di perangkat dan dapat dibuka melalui aplikasi telepon.
+- Notifikasi yang ditampilkan masih data contoh. Integrasi dengan sumber sensor
+  dan layanan pengiriman notifikasi belum tersedia.

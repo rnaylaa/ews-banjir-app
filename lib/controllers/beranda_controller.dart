@@ -1,0 +1,89 @@
+import 'dart:async';
+
+import 'package:get/get.dart';
+
+import '../models/water_level_model.dart';
+import '../services/backend_api.dart';
+
+class BerandaController extends GetxController {
+  BerandaController({this.autoStart = true});
+
+  /// Set false di unit/widget test agar tidak memulai polling / network.
+  final bool autoStart;
+
+  final BackendApi _api = BackendApi();
+
+  // Data realtime dari Firebase ews_realtime
+  final RxDouble jarakSensor = 0.0.obs;
+  final RxString statusText = 'Normal'.obs;
+  final RxString waktuTerakhir = ''.obs;
+  final RxBool isSensorOnline = true.obs;
+  final RxBool isOffline = false.obs;
+
+  // Ambang batas (jarak cm) - selaras dengan model & backend
+  static const double batasSiagaCm = 100.0;
+  static const double batasBahayaCm = 50.0;
+
+  // Tren jarak sensor dari processed_data (terlama -> terbaru)
+  final RxList<double> tren6Jam = <double>[].obs;
+
+  Timer? _timer;
+
+  StatusAir get statusAir => StatusAir.dariJarak(jarakSensor.value);
+
+  @override
+  void onInit() {
+    super.onInit();
+    if (autoStart) {
+      muatRealtime();
+      // Polling tiap 10 detik agar beranda selalu sinkron dengan ews_realtime
+      _timer = Timer.periodic(
+        const Duration(seconds: 10),
+        (_) => muatRealtime(),
+      );
+    }
+  }
+
+  @override
+  void onClose() {
+    _timer?.cancel();
+    super.onClose();
+  }
+
+  Future<void> muatRealtime() async {
+    try {
+      final reading = await _api.fetchRealtime();
+      jarakSensor.value = reading.jarakCm;
+      statusText.value = reading.status;
+      waktuTerakhir.value = reading.waktu;
+      isOffline.value = false;
+      isSensorOnline.value = true;
+      await _muatTrend();
+    } catch (_) {
+      isOffline.value = true;
+      isSensorOnline.value = false;
+    }
+  }
+
+  Future<void> _muatTrend() async {
+    try {
+      final payload = await _api.fetchHistory();
+      if (payload.readings.isEmpty) return;
+      final points = payload.readings
+          .take(7)
+          .toList()
+          .reversed
+          .map((r) => r.level)
+          .toList();
+      if (points.isNotEmpty) {
+        tren6Jam.assignAll(points);
+      }
+    } catch (_) {
+      // Abaikan kegagalan trend; data realtime tetap tampil.
+    }
+  }
+
+  void cobaLagi() {
+    muatRealtime();
+  }
+}
