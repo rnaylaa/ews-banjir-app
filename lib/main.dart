@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'splash_screen.dart';
+import 'pengaturan_sensor_screen.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -29,11 +30,19 @@ class MyApp extends StatelessWidget {
         fontFamily: 'Roboto',
         useMaterial3: true,
       ),
-      home: SplashScreen(
-        onMulaiPantauPressed: () {
-          // Action when "Mulai Pantau" is tapped
-        },
-      ),
+      home: Builder(
+  builder: (context) {
+    return SplashScreen(
+      onMulaiPantauPressed: () {
+        Navigator.of(context).push(
+          MaterialPageRoute(
+            builder: (context) => const PengaturanSensorScreen(),
+          ),
+        );
+      },
+    );
+  },
+),
     );
   }
 }
