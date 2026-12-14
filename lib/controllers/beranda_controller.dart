@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'package:get/get.dart';
 
+import '../models/cuaca_model.dart';
 import '../models/water_level_model.dart';
 import '../services/backend_api.dart';
 import '../services/notification_service.dart';
@@ -16,7 +17,6 @@ class BerandaController extends GetxController {
 
   // Data realtime dari Firebase ews_realtime
   final RxDouble jarakSensor = 0.0.obs;
-  final Rx<double?> levelBaterai = Rx<double?>(null);
   final RxString statusText = 'Normal'.obs;
   final RxString waktuTerakhir = ''.obs;
   final RxBool isSensorOnline = true.obs;
@@ -24,6 +24,10 @@ class BerandaController extends GetxController {
   final RxBool sedangMemuat = false.obs;
   final RxString panelSurya = ''.obs;
   final RxDouble wifiRssi = double.nan.obs;
+
+  /// Data cuaca dari API EWS Rust (BMKG agregat) untuk Pilangbango.
+  final Rx<CuacaResponse?> dataCuaca = Rx<CuacaResponse?>(null);
+  final RxBool cuacaError = false.obs;
 
   // Ambang batas (jarak cm) - selaras dengan model & backend
   static const double batasSiagaCm = 100.0;
@@ -33,6 +37,7 @@ class BerandaController extends GetxController {
   final RxList<double> tren6Jam = <double>[].obs;
 
   Timer? _timer;
+  Timer? _weatherTimer;
 
   StatusAir get statusAir => StatusAir.dariJarak(jarakSensor.value);
 
@@ -42,10 +47,16 @@ class BerandaController extends GetxController {
     _notifService = Get.put(NotificationService(enabled: autoStart));
     if (autoStart) {
       muatRealtime();
+      muatCuaca();
       // Polling tiap 10 detik agar beranda selalu sinkron dengan ews_realtime
       _timer = Timer.periodic(
         const Duration(seconds: 10),
         (_) => muatRealtime(menandaiMemuat: false),
+      );
+      // Refresh cuaca tiap 5 menit (selaras dengan sinkronisasi backend Rust)
+      _weatherTimer = Timer.periodic(
+        const Duration(minutes: 5),
+        (_) => muatCuaca(),
       );
     }
   }
@@ -53,7 +64,18 @@ class BerandaController extends GetxController {
   @override
   void onClose() {
     _timer?.cancel();
+    _weatherTimer?.cancel();
     super.onClose();
+  }
+
+  Future<void> muatCuaca() async {
+    try {
+      final response = await _api.fetchCuaca();
+      dataCuaca.value = response;
+      cuacaError.value = false;
+    } catch (_) {
+      cuacaError.value = true;
+    }
   }
 
   Future<void> muatRealtime({bool menandaiMemuat = true}) async {
@@ -63,7 +85,6 @@ class BerandaController extends GetxController {
       jarakSensor.value = reading.jarakCm;
       statusText.value = reading.status;
       waktuTerakhir.value = reading.waktu;
-      levelBaterai.value = reading.baterai;
       panelSurya.value = reading.panelSurya ?? '';
       wifiRssi.value = reading.wifiRssi ?? double.nan;
       isOffline.value = false;

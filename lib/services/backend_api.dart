@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'package:http/http.dart' as http;
 
+import '../models/cuaca_model.dart';
+
 class BackendApi {
   BackendApi({http.Client? client}) : _client = client ?? http.Client();
   final http.Client _client;
@@ -26,6 +28,32 @@ class BackendApi {
     return HistoryPayload.fromJson(data as Map<String, dynamic>);
   }
 
+  /// Ambil data cuaca Pilangbango dari node `ews_cuaca` di Firebase.
+  /// Data cuaca di-sinkronkan otomatis oleh backend Rust (BMKG -> Firebase),
+  /// sehingga aplikasi cukup membaca dari Realtime Database (sama seperti data sensor).
+  Future<CuacaResponse> fetchCuaca() async {
+    final response = await _client
+        .get(Uri.parse('$firebaseBaseUrl/ews_cuaca.json'))
+        .timeout(const Duration(seconds: 10));
+
+    if (response.statusCode != 200) {
+      throw Exception('Gagal memuat data cuaca (${response.statusCode})');
+    }
+
+    final data = jsonDecode(response.body);
+    if (data == null) {
+      return const CuacaResponse(
+        statusPeringatan: 'NORMAL',
+        pesanPeringatan: 'Data cuaca belum disinkronkan.',
+        deskripsiCuaca: 'Cerah Berawan',
+        curahHujan: 0.0,
+        suhu: 30.0,
+        prakiraan24Jam: [],
+      );
+    }
+    return CuacaResponse.fromJson(data as Map<String, dynamic>);
+  }
+
   /// Ambil data sensor terbaru dari node ews_realtime di Firebase.
   Future<RealtimeReading> fetchRealtime() async {
     final response = await _client
@@ -49,7 +77,6 @@ class RealtimeReading {
     required this.jarakCm,
     required this.status,
     required this.waktu,
-    this.baterai,
     this.panelSurya,
     this.wifiRssi,
   });
@@ -57,10 +84,6 @@ class RealtimeReading {
   final double jarakCm;
   final String status;
   final String waktu;
-
-  /// Persentase baterai sensor (0-100) yang dikirim langsung ke Firebase node
-  /// `ews_realtime` sebagai angka murni tanpa tanda "%".
-  final double? baterai;
 
   /// Status panel surya dari Firebase (`panel_surya`, mis. "Aktif" / "Tidak aktif").
   final String? panelSurya;
@@ -73,7 +96,6 @@ class RealtimeReading {
       jarakCm: (json['jarak_cm'] as num?)?.toDouble() ?? 0,
       status: json['status'] as String? ?? 'Normal',
       waktu: json['waktu'] as String? ?? '',
-      baterai: (json['baterai'] as num?)?.toDouble(),
       panelSurya: json['panel_surya'] as String?,
       wifiRssi: (json['wifi_rssi'] as num?)?.toDouble(),
     );

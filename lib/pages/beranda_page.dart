@@ -5,6 +5,7 @@ import '../controllers/beranda_controller.dart';
 import '../widgets/beranda/beranda_header.dart';
 import '../widgets/beranda/beranda_styles.dart';
 import '../widgets/beranda/beranda_offline_view.dart';
+import '../widgets/beranda/cuaca_card.dart';
 import '../widgets/beranda/emergency_button.dart';
 import '../widgets/beranda/status_banner_card.dart';
 import '../widgets/beranda/trend_card.dart';
@@ -50,7 +51,9 @@ class BerandaPage extends StatelessWidget {
                 BerandaHeader(controller: controller, onNotifikasiTap: onNotifikasiTap),
                 const SizedBox(height: 18),
                 StatusBannerCard(controller: controller),
-                const SizedBox(height: 16),
+                const SizedBox(height: 12),
+                CuacaCard(controller: controller),
+                const SizedBox(height: 12),
                 WaterLevelCard(controller: controller),
                 const SizedBox(height: 16),
                 TrendCard(controller: controller, onRiwayatTap: onRiwayatTap),

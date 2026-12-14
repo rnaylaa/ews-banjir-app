@@ -39,8 +39,8 @@ class _RiwayatLevelAirPageState
   bool _loading = true;
   String? _error;
 
-  // Auto-refresh interval (ubah Duration(seconds: 1) jadi detik lain jika butuh)
-  static const Duration _refreshInterval = Duration(seconds: 1);
+  // Auto-refresh interval (diatur ke 30 detik agar hemat data & baterai)
+  static const Duration _refreshInterval = Duration(seconds: 30);
 
   late Timer _refreshTimer;
 

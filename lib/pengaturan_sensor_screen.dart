@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 import 'package:get/get.dart';
 
 import 'controllers/beranda_controller.dart';
@@ -24,33 +24,14 @@ class _PengaturanSensorScreenState
   bool _notification = true;
   bool _sound = true;
 
-  // Nilai level baterai dibaca langsung dari BerandaController (state reaktif
-  // GetX). Hanya baterai yang perlu disinkronkan ke widget lokal; status
-  // online dibaca langsung lewat `isSensorOnline.value` saat render.
+  // Status online dibaca langsung lewat `isSensorOnline.value` saat render.
   late final BerandaController _controller;
-  late final Worker _stateWorker;
-  int _lastBateraiSeen = -1;
 
   @override
   void initState() {
     super.initState();
     _controller = Get.find<BerandaController>();
-    _lastBateraiSeen = _controller.levelBaterai.value?.round() ?? -1;
-    _stateWorker = ever(_controller.levelBaterai, (double? value) {
-      final persen = value?.round() ?? -1;
-      if (persen != _lastBateraiSeen && mounted) {
-        setState(() => _lastBateraiSeen = persen);
-      }
-    });
   }
-
-  @override
-  void dispose() {
-    _stateWorker.dispose();
-    super.dispose();
-  }
-
-  int get _bateraiLevel => _lastBateraiSeen;
 
   static const cyan = Color(0xFF38C5F4);
   static const darkBg = Color(0xFF090D16);
@@ -106,7 +87,7 @@ class _PengaturanSensorScreenState
           subtitle: _notification ? 'Aktif' : 'Nonaktif',
           trailing: Switch(
             value: _notification,
-            activeColor: cyan,
+            activeThumbColor: cyan,
             onChanged: (v) => setState(() => _notification = v),
           ),
         ),
@@ -119,7 +100,7 @@ class _PengaturanSensorScreenState
           subtitle: _sound ? 'Aktif' : 'Nonaktif',
           trailing: Switch(
             value: _sound,
-            activeColor: cyan,
+            activeThumbColor: cyan,
             onChanged: (v) => setState(() => _sound = v),
           ),
         ),
@@ -180,36 +161,9 @@ class _PengaturanSensorScreenState
 
         _powerCard(),
 
-        const SizedBox(height: 22),
-
-        _sectionTitle('Kondisi perangkat'),
         const SizedBox(height: 12),
 
-        Row(
-          children: [
-            Expanded(
-              child: _conditionCard(
-                Icons.wifi_rounded,
-                'Sinyal WiFi',
-                _controller.wifiRssi.value.isNaN
-                    ? '—'
-                    : '${_controller.wifiRssi.value.round()} dBm',
-                _controller.isSensorOnline.value ? 'Terhubung' : 'Terputus',
-              ),
-            ),
-            const SizedBox(width: 10),
-            Expanded(
-              child: _conditionCard(
-                Icons.battery_6_bar_rounded,
-                'Baterai',
-                _lastBateraiSeen < 0 ? '—' : '${_lastBateraiSeen}%',
-                _lastBateraiSeen < 0
-                    ? 'Data belum ada'
-                    : (_lastBateraiSeen <= 20 ? 'Kritis' : 'Daya tersedia'),
-              ),
-            ),
-          ],
-        ),
+        _wifiCard(),
 
         const SizedBox(height: 12),
 
@@ -226,7 +180,7 @@ class _PengaturanSensorScreenState
               style: ElevatedButton.styleFrom(
                 backgroundColor: cyan,
                 foregroundColor: darkBg,
-                disabledBackgroundColor: cyan.withOpacity(0.5),
+                disabledBackgroundColor: cyan.withValues(alpha: 0.5),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(16),
                 ),
@@ -365,7 +319,7 @@ class _PengaturanSensorScreenState
                 const SizedBox(height: 4),
                 Text(
                   _controller.isSensorOnline.value
-                      ? 'Daya dari panel surya dan baterai.'
+                      ? 'Daya dari panel surya.'
                       : 'Jangan gunakan data terakhir untuk memastikan kondisi.',
                   style: TextStyle(color: secondary, fontSize: 12),
                 ),
@@ -448,8 +402,7 @@ class _PengaturanSensorScreenState
                     ),
                   ),
                   Text(
-                    'Bok Malang · Sensor Online · '
-                    '${_bateraiLevel < 0 ? '—' : '$_bateraiLevel%'}',
+                    'Bok Malang · ${_controller.isSensorOnline.value ? 'Sensor Online' : 'Sensor Offline'}',
                     style: TextStyle(color: secondary, fontSize: 11),
                   ),
                 ],
@@ -505,7 +458,7 @@ class _PengaturanSensorScreenState
                   ],
                 ),
               ),
-              if (trailing != null) trailing,
+              ? trailing,
             ],
           ),
         ),
@@ -513,47 +466,49 @@ class _PengaturanSensorScreenState
     );
   }
 
-  Widget _conditionCard(
-    IconData icon,
-    String title,
-    String value,
-    String subtitle,
-  ) {
+  Widget _wifiCard() {
     return Container(
-      height: 112,
-      padding: const EdgeInsets.all(14),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
         color: card,
         borderRadius: BorderRadius.circular(18),
         border: Border.all(color: borderColor),
       ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
+      child: Row(
         children: [
-          Row(
-            children: [
-              Icon(icon, color: cyan, size: 18),
-              const SizedBox(width: 6),
-              Expanded(
-                child: Text(
-                  title,
-                  style: TextStyle(color: secondary, fontSize: 11),
-                ),
-              ),
-            ],
+          Icon(
+            Icons.wifi_rounded,
+            color: _controller.isSensorOnline.value ? cyan : Colors.orange,
+            size: 24,
           ),
-          const Spacer(),
-          Text(
-            value,
-            style: TextStyle(
-              color: textColor,
-              fontWeight: FontWeight.bold,
-              fontSize: 17,
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(
+                  'Sinyal WiFi',
+                  style: TextStyle(color: textColor, fontWeight: FontWeight.bold),
+                ),
+                const SizedBox(height: 4),
+                Text(
+                  _controller.wifiRssi.value.isNaN
+                      ? '—'
+                      : '${_controller.wifiRssi.value.round()} dBm',
+                  style: TextStyle(color: secondary, fontSize: 12),
+                ),
+              ],
             ),
           ),
           Text(
-            subtitle,
-            style: TextStyle(color: secondary, fontSize: 10),
+            _controller.isSensorOnline.value ? 'Terhubung' : 'Terputus',
+            style: TextStyle(
+              color: _controller.isSensorOnline.value
+                  ? Colors.greenAccent
+                  : Colors.orange,
+              fontSize: 12,
+              fontWeight: FontWeight.bold,
+            ),
           ),
         ],
       ),
@@ -609,7 +564,7 @@ class _PengaturanSensorScreenState
   Widget _bottomNav() {
     return NavigationBar(
       backgroundColor: card,
-      indicatorColor: cyan.withOpacity(0.16),
+      indicatorColor: cyan.withValues(alpha: 0.16),
       selectedIndex: _selectedIndex,
       onDestinationSelected: (index) {
         setState(() {
