@@ -6,6 +6,8 @@ class CuacaResponse {
     required this.curahHujan,
     required this.suhu,
     required this.prakiraan24Jam,
+    this.updatedAt,
+    this.isStale = false,
   });
 
   final String statusPeringatan;
@@ -14,6 +16,12 @@ class CuacaResponse {
   final double curahHujan;
   final double suhu;
   final List<CuacaSlot> prakiraan24Jam;
+
+  /// Waktu sinkronisasi terakhir ke Firebase (UTC, RFC 3339 dari backend).
+  final DateTime? updatedAt;
+
+  /// Data BMKG sudah lama (fetch BMKG gagal, pakai cache).
+  final bool isStale;
 
   factory CuacaResponse.fromJson(Map<String, dynamic> json) {
     // Payload baru (Firebase `ews_cuaca`) bersifat flat, tapi tetap mendukung
@@ -32,6 +40,15 @@ class CuacaResponse {
     final desc =
         json['deskripsi_cuaca'] as String? ?? cuacaSkg?['weather_desc'] as String? ?? 'Cerah Berawan';
 
+    DateTime? parseRfc3339(dynamic v) {
+      if (v == null) return null;
+      try {
+        return DateTime.parse(v.toString());
+      } catch (_) {
+        return null;
+      }
+    }
+
     return CuacaResponse(
       statusPeringatan:
           (json['status_peringatan'] as String? ?? 'NORMAL').toUpperCase(),
@@ -45,6 +62,8 @@ class CuacaResponse {
           (cuacaSkg?['t'] as num?)?.toDouble() ??
           30.0,
       prakiraan24Jam: prakiraan,
+      updatedAt: parseRfc3339(json['updated_at']),
+      isStale: json['is_stale'] == true,
     );
   }
 }

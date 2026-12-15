@@ -96,6 +96,23 @@ class CuacaCard extends StatelessWidget {
                           size: 11,
                         ),
                       ),
+                      const SizedBox(height: 2),
+                      Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          const Icon(Icons.update_rounded,
+                              color: berandaMuted, size: 10),
+                          const SizedBox(width: 4),
+                          Text(
+                            'Diperbarui ${_waktuWib(cuaca.updatedAt)}'
+                            '${cuaca.isStale ? ' (cache lama)' : ''}',
+                            style: teksPoppins(
+                              color: berandaMuted.withValues(alpha: 0.8),
+                              size: 9,
+                            ),
+                          ),
+                        ],
+                      ),
                     ],
                   ),
                 ),
@@ -272,4 +289,10 @@ class _Slot extends StatelessWidget {
       ],
     );
   }
+}
+
+String _waktuWib(DateTime? utc) {
+  if (utc == null) return '-';
+  final wib = utc.add(const Duration(hours: 7));
+  return '${wib.day}/${wib.month} ${wib.hour.toString().padLeft(2, '0')}:${wib.minute.toString().padLeft(2, '0')} WIB';
 }

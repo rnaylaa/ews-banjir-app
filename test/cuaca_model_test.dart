@@ -36,6 +36,40 @@ void main() {
       });
       expect(resp.deskripsiCuaca, 'Cerah Berawan');
       expect(resp.prakiraan24Jam, isEmpty);
+      expect(resp.updatedAt, isNull);
+      expect(resp.isStale, isFalse);
+    });
+
+    test('parses updated_at and is_stale', () {
+      final resp = CuacaResponse.fromJson({
+        'updated_at': '2026-12-15T02:05:00.000Z',
+        'is_stale': true,
+        'status_peringatan': 'NORMAL',
+      });
+      expect(resp.updatedAt, isNotNull);
+      expect(resp.updatedAt!.toUtc(), DateTime.utc(2026, 12, 15, 2, 5, 0));
+      expect(resp.isStale, isTrue);
+    });
+
+    test('ignores malformed updated_at', () {
+      final resp = CuacaResponse.fromJson({
+        'updated_at': 'not-a-date',
+        'status_peringatan': 'NORMAL',
+      });
+      expect(resp.updatedAt, isNull);
+      expect(resp.isStale, isFalse);
+    });
+
+    test('parses backend RFC3339 with nanoseconds and +00:00 offset', () {
+      final resp = CuacaResponse.fromJson({
+        'updated_at': '2026-12-15T02:18:32.800999900+00:00',
+        'status_peringatan': 'NORMAL',
+      });
+      expect(resp.updatedAt, isNotNull);
+      expect(
+        resp.updatedAt!.toUtc(),
+        DateTime.utc(2026, 12, 15, 2, 18, 32, 800, 999),
+      );
     });
   });
 }
